@@ -1,0 +1,76 @@
+[
+  {
+    "key": "vllm-pagedattention-sosp23",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention (SOSP 2023)",
+    "url": "https://arxiv.org/abs/2309.06180",
+    "lens": [
+      "academia",
+      "industrial_lab",
+      "industry"
+    ],
+    "file": "raw-material/frontier-sources/01-vllm-pagedattention-sosp23.md",
+    "sha256": "cb15ccf83c8b7256a4bb9fafd3475277671a0de6492eb2024e7ec88df2aaa6b6",
+    "chars": 3890
+  },
+  {
+    "key": "sglang-radixattention-neurips24",
+    "title": "SGLang: Efficient Execution of Structured Language Model Programs (NeurIPS 2024)",
+    "url": "https://arxiv.org/abs/2312.07104",
+    "lens": [
+      "academia",
+      "industrial_lab",
+      "industry"
+    ],
+    "file": "raw-material/frontier-sources/02-sglang-radixattention-neurips24.md",
+    "sha256": "1c0f6ce373b80c45a0bf0bf99acef97f3b444ba66cbfed3a446cce5fe96c5de5",
+    "chars": 3239
+  },
+  {
+    "key": "distserve-osdi24",
+    "title": "DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving (OSDI 2024)",
+    "url": "https://arxiv.org/abs/2401.09670",
+    "lens": [
+      "academia",
+      "industry"
+    ],
+    "file": "raw-material/frontier-sources/03-distserve-osdi24.md",
+    "sha256": "a4a94dc672361b6cb626ddefd9cfa9f0ca3239292142fd7bc939a25196ad92fb",
+    "chars": 3893
+  },
+  {
+    "key": "mooncake-fast25",
+    "title": "Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving (FAST 2025 Best Paper)",
+    "url": "https://arxiv.org/abs/2407.00079",
+    "lens": [
+      "industrial_lab",
+      "industry"
+    ],
+    "file": "raw-material/frontier-sources/04-mooncake-fast25.md",
+    "sha256": "43db55177c0ab2d29c13854f1cb2cf18d1fac7da43c9fece8a2403d73a26558c",
+    "chars": 2860
+  },
+  {
+    "key": "nvidia-dynamo",
+    "title": "NVIDIA Dynamo: Datacenter-Scale Distributed Inference Serving Framework",
+    "url": "https://github.com/ai-dynamo/dynamo",
+    "lens": [
+      "industrial_lab",
+      "industry"
+    ],
+    "file": "raw-material/frontier-sources/05-nvidia-dynamo.md",
+    "sha256": "54675e48a5324df3b70cc5228def5d534d1034bada77c169bd61bddac47fde02",
+    "chars": 3028
+  },
+  {
+    "key": "eagle3-speculators",
+    "title": "EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test",
+    "url": "https://arxiv.org/abs/2503.01840",
+    "lens": [
+      "academia",
+      "industrial_lab"
+    ],
+    "file": "raw-material/frontier-sources/06-eagle3-speculators.md",
+    "sha256": "25acd427d4d81960cd701f255593dd678c2d16694547f789baa0d10eb23dac4d",
+    "chars": 3309
+  }
+]

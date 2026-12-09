@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:02-kv-cache-and-pagedattention-vllm",
+  "kind": "domain_synthesis",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "title": "Why do AI servers run out of memory even when most of it sits empty?",
+  "question_and_purpose": "Why does an AI server reject new users for lack of memory when sixty to eighty percent of its reserved memory holds nothing?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "notebook",
+    "page",
+    "binder",
+    "slot",
+    "share"
+  ],
+  "layer_1_plain_answer": "Old servers reserve one giant unbroken notebook for every user's maximum possible reply, leaving most slots empty when replies end early. Splitting memory into small fixed pages tracked by a binder lets the server hand out pages only as words appear and share identical opening pages across replies. That removes wasted space and fits far more users at once, unless every reply has the exact same known length with nothing to share.",
+  "why_ladder": {
+    "what_changed": "PagedAttention partitions each request's KV cache into fixed-size logical KV blocks mapped through a per-request block table to non-contiguous physical HBM blocks allocated on demand, with reference-counted Copy-on-Write sharing across sequences.",
+    "why_it_helps": "On-demand fixed-block allocation eliminates external fragmentation completely and limits internal fragmentation to at most one partially filled final block per sequence (< block_size tokens), reclaiming the 60-80% of KV memory wasted by contiguous max-length pre-allocation.",
+    "why_that_matters": "GPU HBM capacity is a hard physical wall (e.g., only ~12 GB remains for KV cache on an A100-40GB serving a 13B model, and sparse MoE models need 32-48x larger batches to saturate experts), so reclaiming wasted KV slots multiplies feasible batch size and throughput per GPU.",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Instead of forcing every hotel guest to reserve an entire unbroken floor in case their family visits, a front desk hands out individual rooms on demand and tracks room numbers on a clipboard.",
+    "disproof_test": "Serve a workload where every request has an identical, known-ahead-of-time output length and zero shared prompts; if paged allocation still increases batch capacity or throughput over contiguous allocation despite its 5-10% block-table kernel indirection cost, the fragmentation explanation is wrong."
+  },
+  "familiar_situation": {
+    "example": "A loose-leaf three-ring binder where each essay gets new blank pages only when the current page fills up, and two drafts that start with the same introduction point to the same printed opening pages.",
+    "what_analogy_does_not_preserve": "Flipping to non-contiguous pages in a binder feels slow to a human, whereas on a GPU a custom kernel gathers physical KV blocks via a tiny block table with only 5-10% kernel latency overhead—and when memory fills completely, the server can delete a request's pages and recompute them in parallel instead of swapping them to disk."
+  },
+  "concepts": [
+    {
+      "word": "notebook",
+      "meaning": "A single unbroken block of memory reserved up front for a request's maximum length."
+    },
+    {
+      "word": "page",
+      "meaning": "A small fixed-size memory block that holds a handful of generated token states."
+    },
+    {
+      "word": "binder",
+      "meaning": "A compact lookup table mapping each user's logical page order to scattered physical pages."
+    },
+    {
+      "word": "slot",
+      "meaning": "Space inside memory reserved to hold one token's saved attention state."
+    },
+    {
+      "word": "share",
+      "meaning": "Letting multiple replies point to the same physical pages for an identical prompt."
+    }
+  ],
+  "relationships": [
+    "Pre-allocating contiguous memory for unknown output lengths traps 60-80% of KV space in unused internal and external gaps.",
+    "Paging KV space into on-demand fixed blocks raises usable batch capacity by 2.5-5x at the cost of 5-10% kernel indirection latency.",
+    "Once larger batches and fast 5-10 ms decode steps are achieved, host CPU scheduling overhead becomes the next latency bottleneck."
+  ],
+  "mechanism": [
+    "Divide GPU KV-cache HBM into a pool of fixed-size physical KV blocks (e.g., 16 tokens per block).",
+    "Maintain a per-request block table mapping logical blocks to physical block IDs, allocating a new physical block only when the last block fills.",
+    "Share physical prompt blocks across parallel samples or beams using reference counts and Copy-on-Write on divergence; preempt via recomputation or CPU swap if physical blocks run out."
+  ],
+  "boundary": "Paging removes wasted space inside HBM but cannot exceed total physical HBM capacity or reduce the memory bandwidth needed to read active KV blocks every decode step; under severe burst traffic, requests must still be preempted, and at 5-10 ms step times host Python dispatch must be hidden with async scheduling and Piecewise CUDA Graphs.",
+  "precise_terms": [
+    {
+      "term": "KV Cache Internal & External Fragmentation",
+      "plain_anchor": "empty reserved slots inside a pre-allocated notebook and unusable gaps between notebooks"
+    },
+    {
+      "term": "PagedAttention & Block Table",
+      "plain_anchor": "splitting saved token states into fixed pages tracked by a compact binder"
+    },
+    {
+      "term": "Copy-on-Write KV Block Sharing",
+      "plain_anchor": "multiple replies sharing the same physical opening pages until their text diverges"
+    },
+    {
+      "term": "Asynchronous Scheduling & Piecewise CUDA Graphs",
+      "plain_anchor": "preparing the next step on CPU while GPU runs and recording static layers to remove Python launch stalls"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Does not prove that PagedAttention reduces per-token HBM bandwidth during decode or that recomputation always beats CPU swapping across all block sizes and interconnect speeds.",
+    "source_sha256": "12e759472ad1af5986ff4c99c504a48bace28c17fc5145be088711c64c79049b",
+    "verification_lab": "labs/lab02_kv_cache_pagedattention.py"
+  },
+  "challenge": "A skeptical engineer notes that reading non-contiguous blocks through a block table slows down the attention kernel by 5-10%. In practice, reclaiming 60-80% wasted HBM lets the server batch 5x more requests (e.g., 40 vs. 8 on 13B/A100-40GB), turning a 10% kernel tax into a 2-4x end-to-end throughput gain.",
+  "transfer": {
+    "scenario": "A video-editing cloud cluster reserves a contiguous 20 GB RAM buffer for every user session because a clip might reach 4K resolution, even though most users upload 2 GB clips. As a result, a 128 GB server rejects the 7th user while 110 GB of RAM sits unused.",
+    "question": "Predict what changes if the server switches to 64 MB fixed chunks tracked by a per-session index table, and state when that design would actually hurt latency."
+  },
+  "rubric": {
+    "strong": "Predicts concurrency jumps dramatically because unused space is bounded to under 64 MB per session with zero external gaps, and notes it would hurt latency only if every clip had an identical known 20 GB size where chunk lookup adds pure overhead.",
+    "partial": "Recognizes that smaller chunks allow more users to fit in RAM without identifying the exact overhead trade-off or boundary condition.",
+    "misconception": "Claims chunking shrinks the size of each video clip itself rather than eliminating empty pre-reserved space."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

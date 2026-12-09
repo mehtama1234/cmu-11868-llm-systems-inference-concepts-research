@@ -1,0 +1,104 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "cmu_11868:05-distributed-kv-pools-mooncake-lmcache",
+  "kind": "course_lecture",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "title": "Distributed KV Cache Pools: Mooncake and LMCache",
+  "question_and_purpose": "When many people ask questions about the same long book, should a team re-read the whole book each time or fetch saved notes from a shared shelf?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "notes",
+    "shelf",
+    "trip",
+    "wait",
+    "reuse"
+  ],
+  "layer_1_plain_answer": "Reading a long book again from page one takes far more work than pulling saved notes from a shared shelf. Keeping those notes across cheaper rooms lets every worker reuse them instead of starting over. This choice only saves time when the trip to fetch the notes is shorter than the wait to re-read the book.",
+  "why_ladder": {
+    "what_changed": "Mooncake and LMCache move saved prompt notes (KV cache tensors) out of isolated per-GPU memory into a shared multi-tier pool across CPU RAM, SSD, and remote nodes linked by zero-copy RDMA and optional selective blending or compression.",
+    "why_it_helps": "When a new request shares a prompt prefix or retrieved document chunk, the worker pulls the saved intermediate states over high-bandwidth links instead of repeating quadratic prefill matrix multiplications from scratch.",
+    "why_that_matters": "A single GPU generates terabytes of KV state per day and cannot keep active contexts in local VRAM alone; pooling across cheaper memory tiers removes redundant prefill compute as long as network movement stays faster than recomputation.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "A kitchen keeps pre-chopped ingredients in a shared cold room connected by a fast conveyor belt, so cooks grab what they need in seconds instead of chopping the same crate of vegetables from scratch for every order.",
+    "disproof_test": "If effective transfer bandwidth drops below the KV bytes-per-token divided by local prefill time per token—or if prompt reuse falls below the storage break-even hit rate (~1.06% in the LMCache cost model)—fetching remote KV cache will be slower or costlier than local recomputation."
+  },
+  "familiar_situation": {
+    "example": "A law firm stores annotated case summaries in a central filing room connected by a pneumatic tube so any lawyer can pull the summary instead of re-reading a 500-page brief from page one.",
+    "what_analogy_does_not_preserve": "Paper summaries stay valid when you staple two cases together in any order, whereas concatenating two independently cached document chunks omits cross-attention between them unless selective recomputation (such as CacheBlend) repairs the interaction."
+  },
+  "concepts": [
+    {
+      "word": "notes",
+      "meaning": "Saved intermediate attention keys and values produced when reading prior prompt tokens."
+    },
+    {
+      "word": "shelf",
+      "meaning": "Pooled CPU RAM, local SSD, and remote storage holding far more saved state than one GPU's VRAM."
+    },
+    {
+      "word": "trip",
+      "meaning": "Data movement time across PCIe or multi-NIC RDMA to load saved states back into GPU memory."
+    },
+    {
+      "word": "wait",
+      "meaning": "Time spent recomputing prefill attention from scratch before the first answer token appears."
+    },
+    {
+      "word": "reuse",
+      "meaning": "Skipping redundant prefill work when incoming requests share prefixes or retrieved chunks."
+    }
+  ],
+  "relationships": [
+    "Higher pooled storage capacity increases cache hit rate across long-context and multi-turn requests.",
+    "Higher RDMA transfer bandwidth and zero-copy shared CPU pools shrink fetch latency below local prefill recomputation time.",
+    "In-line compression shrinks transferred bytes per token, shifting the movement-vs-recompute crossover in favor of remote reuse on slower links."
+  ],
+  "mechanism": [
+    "Compute KV states once during prefill and store them in an engine-independent distributed pool (CPU DRAM, SSD, or remote nodes) via zero-copy Put/Get.",
+    "Route incoming requests with matching prefixes or document chunks to workers that can fetch the cached KV blocks over multi-NIC RDMA or shared host memory.",
+    "Load reused KV blocks into GPU HBM (optionally decompressing or selectively recomputing cross-chunk tokens) and run prefill only on the new query tokens."
+  ],
+  "boundary": "If link bandwidth is too low relative to KV size per token, or if requests rarely repeat prefixes (hit rate below break-even), moving KV tensors across tiers adds latency and storage cost without beating local recomputation.",
+  "precise_terms": [
+    {
+      "term": "Distributed KV Cache Pool (Mooncake Store / LMCacheMP)",
+      "plain_anchor": "shared shelf across CPU RAM, SSD, and remote nodes holding saved prompt notes"
+    },
+    {
+      "term": "Zero-Copy Multi-NIC RDMA Transfer",
+      "plain_anchor": "fast direct trip moving saved notes between nodes without extra memory copies"
+    },
+    {
+      "term": "CacheBlend (Selective KV Recomputation)",
+      "plain_anchor": "updating a small slice of saved notes so two separately cached documents still cross-reference each other"
+    },
+    {
+      "term": "CacheGen (In-Line KV Compression)",
+      "plain_anchor": "packing saved notes into a smaller binary stream so the trip over the network takes less time"
+    }
+  ],
+  "evidence": {
+    "source": "raw-material/auto-ingested/llmsys-28-mooncake-ktransformer-1243bfbecbb0c3610bf95eac030acb2a.txt",
+    "source_sha256": "88d6c0c07ba2a0001dabda9d676fb72b108c7e69124b0108e5c69b5637ec9d49",
+    "secondary_source": "raw-material/auto-ingested/llmsys-27-lmcache-junchenjiang-c21828fe582270cb5e08b4a21a002956.txt",
+    "secondary_source_sha256": "f4d046f4ffa95360318e41fdefcddef194d553eeee51bf416d900c0bbca9d1af",
+    "inspection_scope": "selected_sections_read",
+    "what_proof_does_not_establish": "Reported speedups (e.g., Mooncake 87–190 GB/s RoCE transfers, +75% Kimi throughput, LMCache 2.4x–10.8x TTFT reduction) depend on high-bandwidth RDMA/PCIe topologies and sufficient prefix or RAG reuse; they do not guarantee gains on one-shot uncached prompts or slow WAN links.",
+    "verification_lab": "labs/lab05_distributed_kv_mooncake_lmcache.py"
+  },
+  "challenge": "Objection: Why not just buy more GPUs to keep all KV caches in VRAM? Check: Slide economics in llmsys-27-lmcache (Page 9) and llmsys-28-mooncake (Page 36) show CPU DRAM and tier-2 storage cost an order of magnitude less per GB than GPU HBM, so a ~1.06% cache hit rate already pays for tier-2 KV storage.",
+  "transfer": {
+    "scenario": "A video-editing studio stores pre-rendered background scenes on a remote NAS linked over a slow 1 Gbps office cable, while each workstation has a fast local GPU that can render a 10 GB scene in 2 seconds.",
+    "question": "Will fetching the pre-rendered scene from the remote NAS speed up the editors, and what change would flip the outcome?"
+  },
+  "rubric": {
+    "strong": "Predicts fetching will be much slower (10 GB over 1 Gbps takes ~80s vs 2s local render) because movement time exceeds recompute time; upgrading to high-bandwidth RDMA/local NVMe or compressing the transfer below 2s flips the answer.",
+    "partial": "Notices that the 1 Gbps cable is slow without comparing the transfer time directly against the 2-second local recomputation threshold.",
+    "misconception": "Assumes reusing cached work is always faster than recomputing, ignoring the transfer bandwidth bottleneck."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "root_folder_id": "1QJhgTUV1xJFXwEN8HOiIeI6eON80WCmu",
+  "subfolder_id": "16T8_ZYD8vQrsu6m3K0TJYn_dIimyecMi",
+  "files": {
+    "01-gpu-memory-roofline-and-flashattention-clean-writeup.md": {
+      "id": "1jKhjp30w1J-NuELu9ntNZJegPXrq2yBOKX4qYPCwI-M",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:22:59+00:00"
+    },
+    "01-gpu-memory-roofline-and-flashattention-notebooklm-source.md": {
+      "id": "1-5ty6JtADsgnNJg7X74q3tR78BnCbmRO3KzYhPpkpiA",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:02+00:00"
+    },
+    "02-kv-cache-and-pagedattention-vllm-clean-writeup.md": {
+      "id": "1nqLl_aZkOqw0ocVnZZ3Pnp8RHLwp747zSLMxopQJIx0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:05+00:00"
+    },
+    "02-kv-cache-and-pagedattention-vllm-notebooklm-source.md": {
+      "id": "134ZR7vugrHln5EekWMx0a5EyyNvciGXfru3mh420FzA",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:07+00:00"
+    },
+    "03-continuous-batching-and-radixattention-clean-writeup.md": {
+      "id": "1DTNCIsOirtKfX35RMQCrG2e21v40iUUmH3g2T9Jiras",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:10+00:00"
+    },
+    "03-continuous-batching-and-radixattention-notebooklm-source.md": {
+      "id": "1xPpGQX_hujP5iSd1biA_g73p6YYJGTZbwtNxqL9QJ5E",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:13+00:00"
+    },
+    "04-prefill-decode-disaggregation-distserve-clean-writeup.md": {
+      "id": "1yVWi74NnCXPq-NR2WAqpzRX3GsdC5c5U95AfIO9ltlk",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:16+00:00"
+    },
+    "04-prefill-decode-disaggregation-distserve-notebooklm-source.md": {
+      "id": "1qbl8w9mDyxpB2x1PdtypVQx6R49qGAl-Z-8adeeSIDk",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:19+00:00"
+    },
+    "05-distributed-kv-pools-mooncake-lmcache-clean-writeup.md": {
+      "id": "1mq5T0qpq1BvQMDTpNjpTIuLKG0Qlc6017B9VcaOgs-A",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:22+00:00"
+    },
+    "05-distributed-kv-pools-mooncake-lmcache-notebooklm-source.md": {
+      "id": "1feR3349EQdyg-1gaBWBWR3CXgDyfmeqi_zHjlugUBas",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:24+00:00"
+    },
+    "06-speculative-decoding-and-draft-verification-clean-writeup.md": {
+      "id": "15BxE5dSRwvmndPWTxLZPYw3veC1PqmW-luPtTuNfTM0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:27+00:00"
+    },
+    "06-speculative-decoding-and-draft-verification-notebooklm-source.md": {
+      "id": "1kJ5zb8Yxowxf2BR23yPY8nRZYUtxsmpswEfR7NCfKEw",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:31+00:00"
+    },
+    "07-moe-routing-and-tensor-expert-parallelism-clean-writeup.md": {
+      "id": "1Qq1reOJYxqBeLFwOrbooZtWDKwf0eOCVSWxa5ktWmCM",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:34+00:00"
+    },
+    "07-moe-routing-and-tensor-expert-parallelism-notebooklm-source.md": {
+      "id": "1ELz2Y1lwLZ_2jhwZJ6GlQpoL3FxhCh24Kbpzv620QaQ",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:37+00:00"
+    },
+    "08-nvidia-dynamo-and-slo-goodput-economics-clean-writeup.md": {
+      "id": "1FdzbBjHggtbQTXOUtsQx6ICifgF8rZmvrkXZnShyVd0",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:38+00:00"
+    },
+    "08-nvidia-dynamo-and-slo-goodput-economics-notebooklm-source.md": {
+      "id": "1FKi_87912sQUG8IgAQXbf9Sly-CjWIgklWbbdFCT17c",
+      "as_gdoc": true,
+      "updated_at": "2026-12-09T16:23:41+00:00"
+    },
+    "01-gpu-memory-roofline-and-flashattention-podcast-prompt.txt": {
+      "id": "1r1yZX_2WlkNnT9FsPV9ZjfoIEXezK8Qc",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:42+00:00"
+    },
+    "02-kv-cache-and-pagedattention-vllm-podcast-prompt.txt": {
+      "id": "1UsA1OA8BxmzgzQAOtVdqqccwbfWwmce-",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:43+00:00"
+    },
+    "03-continuous-batching-and-radixattention-podcast-prompt.txt": {
+      "id": "1gta-EYCoO6YA6S0qJ7iNCa0qeOX6gtxa",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:44+00:00"
+    },
+    "04-prefill-decode-disaggregation-distserve-podcast-prompt.txt": {
+      "id": "1o1pM4-3exNrLj7mhDDP-03CJz9hHPhl4",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:44+00:00"
+    },
+    "05-distributed-kv-pools-mooncake-lmcache-podcast-prompt.txt": {
+      "id": "1dExQcFDUibJdF5hKs_4GofHGaoUxmUw5",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:46+00:00"
+    },
+    "06-speculative-decoding-and-draft-verification-podcast-prompt.txt": {
+      "id": "1cGh9PW6Crrn6sYUhlBOuYN51tzN_Hbyk",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:47+00:00"
+    },
+    "07-moe-routing-and-tensor-expert-parallelism-podcast-prompt.txt": {
+      "id": "1V2Xiheap5JGU7fTEJTor2onp6iFSe8nM",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:47+00:00"
+    },
+    "08-nvidia-dynamo-and-slo-goodput-economics-podcast-prompt.txt": {
+      "id": "13o3xeznMmk7gPXWCyrB8OJlK5YGef-rO",
+      "as_gdoc": false,
+      "updated_at": "2026-12-09T16:23:48+00:00"
+    }
+  },
+  "subfolder_url": "https://drive.google.com/drive/folders/16T8_ZYD8vQrsu6m3K0TJYn_dIimyecMi",
+  "updated_at": "2026-12-09T16:23:48+00:00"
+}

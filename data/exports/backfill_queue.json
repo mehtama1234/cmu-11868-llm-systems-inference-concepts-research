@@ -1,29 +1,56 @@
 {
-  "generated_at": "2026-12-09T16:11:06+00:00",
+  "generated_at": "2026-12-09T16:22:30+00:00",
   "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
   "source_type": "course",
   "drive_subfolder": "cmu-11868-llm-systems-inference-concepts-research",
-  "files_scanned": 35,
-  "new_files": 35,
+  "files_scanned": 50,
+  "new_files": 15,
   "changed_files": 0,
-  "unchanged_files": 0,
-  "existing_mml_packets": 0,
-  "cluster_count": 1,
+  "unchanged_files": 35,
+  "existing_mml_packets": 8,
+  "cluster_count": 3,
   "wave_size": 4,
   "waves": [
     {
       "wave": 1,
       "clusters": [
-        "raw-material"
+        "research-deep-surveys",
+        "raw-material",
+        "analysis"
       ]
     }
   ],
   "clusters": [
     {
+      "cluster": "research-deep-surveys",
+      "file_count": 8,
+      "new_or_changed": 8,
+      "total_kb": 61.2,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
+        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
+        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
+        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
+        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md"
+      ],
+      "all_files": [
+        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
+        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
+        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
+        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
+        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md",
+        "research/deep-surveys/06-speculative-decoding-and-draft-verification.md",
+        "research/deep-surveys/07-moe-routing-and-tensor-expert-parallelism.md",
+        "research/deep-surveys/08-nvidia-dynamo-and-slo-goodput-economics.md"
+      ]
+    },
+    {
       "cluster": "raw-material",
-      "file_count": 35,
-      "new_or_changed": 35,
-      "total_kb": 1039.2,
+      "file_count": 41,
+      "new_or_changed": 6,
+      "total_kb": 1059.0,
       "has_mml_packet": false,
       "needs_action": true,
       "sample_files": [
@@ -68,7 +95,27 @@
         "raw-material/auto-ingested/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.txt",
         "raw-material/auto-ingested/osdi16-abadi.txt",
         "raw-material/auto-ingested/osdi22-yu.txt",
-        "raw-material/auto-ingested/p3005-li.txt"
+        "raw-material/auto-ingested/p3005-li.txt",
+        "raw-material/frontier-sources/01-vllm-pagedattention-sosp23.md",
+        "raw-material/frontier-sources/02-sglang-radixattention-neurips24.md",
+        "raw-material/frontier-sources/03-distserve-osdi24.md",
+        "raw-material/frontier-sources/04-mooncake-fast25.md",
+        "raw-material/frontier-sources/05-nvidia-dynamo.md",
+        "raw-material/frontier-sources/06-eagle3-speculators.md"
+      ]
+    },
+    {
+      "cluster": "analysis",
+      "file_count": 1,
+      "new_or_changed": 1,
+      "total_kb": 18.8,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "analysis/survey/themes-and-3-lens-survey.md"
+      ],
+      "all_files": [
+        "analysis/survey/themes-and-3-lens-survey.md"
       ]
     }
   ]

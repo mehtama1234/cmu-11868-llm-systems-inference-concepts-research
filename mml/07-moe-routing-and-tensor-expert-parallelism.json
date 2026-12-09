@@ -1,0 +1,104 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "cmu_11868:07-moe-routing-and-tensor-expert-parallelism",
+  "kind": "course_lecture",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "title": "MoE Routing and Tensor-Expert Parallelism",
+  "question_and_purpose": "If a giant workshop splits specialists across different rooms so each job only visits a few of them, why can one crowded room still stall the entire workshop?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "router",
+    "rooms",
+    "crowd",
+    "wait",
+    "wall"
+  ],
+  "layer_1_plain_answer": "A router sends each job to only a few specialist rooms instead of every room, which keeps total work small. Every team must still wait at the end of a step until the slowest room finishes and sends results back across the wall between buildings. If too many jobs crowd into one popular room, or if rooms sit across slow walls, the whole workshop stalls.",
+  "why_ladder": {
+    "what_changed": "Sparse Mixture-of-Experts replaces each dense feed-forward layer with many smaller expert networks (plus shared experts) sharded across GPUs via Expert Parallelism, while keeping Tensor Parallelism inside a single server node for shared attention layers.",
+    "why_it_helps": "Each token activates only a small subset of experts (for example, 8 of 256 routed experts in DeepSeek-V3), decoupling total model parameter capacity from per-token floating-point operations.",
+    "why_that_matters": "Crossing GPU and node boundaries requires synchronous all-to-all dispatch and combine collectives; hardware topology boundaries and per-device load balance directly bound tail latency when one overloaded expert becomes a straggler.",
+    "fundamental_limit": "boundary_constraint",
+    "simple_picture": "Eight passport desks sit in two separate terminals; if a dispatcher sends half the travelers to Desk 3 and the bus cannot leave until everyone returns from every desk, Desk 3 dictates the departure time for all passengers.",
+    "disproof_test": "If routing skew (max-to-mean tokens per expert) is removed by balanced load distribution and all-to-all traffic stays within high-bandwidth intra-node NVLink, straggler stall and cross-node communication penalties will collapse to the uniform theoretical floor."
+  },
+  "familiar_situation": {
+    "example": "A hospital triage desk routes patients to 16 specialist clinics across two buildings, and a family van cannot leave until every patient in the group finishes their clinic visit.",
+    "what_analogy_does_not_preserve": "A clinic can see overflow patients slightly later without erasing their visit, whereas a fixed-capacity MoE expert drops overflow tokens past its capacity cap (passing them only through a residual skip connection), which directly alters model outputs."
+  },
+  "concepts": [
+    {
+      "word": "router",
+      "meaning": "A small gating layer that scores experts and assigns each token to its top-k specialists."
+    },
+    {
+      "word": "rooms",
+      "meaning": "Separate GPU ranks holding different subsets of expert weights under Expert Parallelism."
+    },
+    {
+      "word": "crowd",
+      "meaning": "Skewed token routing where one popular expert receives far more tokens than average."
+    },
+    {
+      "word": "wait",
+      "meaning": "Straggler barrier delay while idle GPUs pause for the busiest expert to finish before combining outputs."
+    },
+    {
+      "word": "wall",
+      "meaning": "Interconnect boundary between GPUs inside a node (NVLink) versus across server nodes (network fabric)."
+    }
+  ],
+  "relationships": [
+    "Routing skew increases the maximum tokens assigned to a single EP rank, raising synchronous barrier latency proportionally to the max-to-mean ratio.",
+    "Enforcing a tight expert capacity factor caps straggler latency at the cost of dropping overflow tokens.",
+    "Scaling flat all-to-all across more EP devices increases communication latency linearly unless constrained by group-limited routing and hierarchical all-to-all."
+  ],
+  "mechanism": [
+    "Partition shared attention projections with Tensor Parallelism inside a single g-GPU server node and shard routed expert FFNs across devices with Expert Parallelism.",
+    "Run the fused router kernel (regularized by expert-level and device-level balance losses) to select top-k experts per token within limited device groups.",
+    "Execute all-to-all dispatch to send tokens to expert owners, compute sparse expert FFNs (plus shared experts), and execute all-to-all combine to return outputs to original ranks."
+  ],
+  "boundary": "When routing collapses onto a few hot experts, when capacity factors are set too tight (causing token drops), or when Tensor Parallelism or flat all-to-all crosses slow inter-node boundaries, communication and straggler waits erase sparse-compute savings.",
+  "precise_terms": [
+    {
+      "term": "Expert Parallelism (GShard / DeepEP / EPLB)",
+      "plain_anchor": "placing different specialist rooms on separate GPUs and balancing their crowds"
+    },
+    {
+      "term": "Tensor Parallelism (Intra-Node)",
+      "plain_anchor": "splitting shared matrix math only across GPUs inside the same fast-linked server"
+    },
+    {
+      "term": "All-to-All Dispatch and Combine",
+      "plain_anchor": "two synchronized trips sending jobs across device walls to specialist rooms and bringing results back"
+    },
+    {
+      "term": "Expert-Level & Device-Level Balance Loss",
+      "plain_anchor": "penalties that keep the router from crowding all jobs into a few rooms"
+    }
+  ],
+  "evidence": {
+    "source": "raw-material/auto-ingested/llmsys-17-moe-3aa3125f9ccdd4bb7109ef077fbe9260.txt",
+    "source_sha256": "36006d410323c0d3a5c7575a005cb1d966e161bf2488b4c440c0a39da590e051eb",
+    "secondary_source": "raw-material/auto-ingested/llmsys-16-model-parallel-83b41612547620ee0e172caa1ee448ed.txt",
+    "secondary_source_sha256": "c56144f6a08d8c22b93aa0adf506c2ea42860b7cfd1543569d8e9e1576547f3a",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Lecture slides document DeepSeek-V3's 256-routed/8-active/4-limited-group layout, DeepSpeed-MoE's >6x kernel fusion gain, and linear all-to-all growth, but do not specify exact latency numbers for every cluster interconnect fabric or workload skew distribution.",
+    "verification_lab": "labs/lab07_moe_routing_expert_parallelism.py"
+  },
+  "challenge": "Objection: Why not just replicate all 256 experts on every GPU so there is zero all-to-all communication? Check: llmsys-17-moe (Page 20) and llmsys-16-model-parallel (Page 3) note that giant MoE models (e.g., 670B DeepSeek-V3) exceed single-GPU VRAM capacity, forcing experts to be sharded across devices.",
+  "transfer": {
+    "scenario": "A warehouse uses 8 robotic packing stations synced to a single shipping truck per batch. A new promotion causes 40% of all orders to require the fragile-glass station, and the manager sets a strict cap of 15% of batch orders per station.",
+    "question": "What happens to both batch latency and order completion under the 15% cap compared to removing the cap?"
+  },
+  "rubric": {
+    "strong": "Predicts that removing the cap causes the fragile-glass station to delay the entire truck by 3.2x the balanced time (straggler barrier), while enforcing the 15% cap bounds truck wait time but drops 25% of total batch orders (over half of fragile orders).",
+    "partial": "Identifies that the fragile-glass station is overloaded without explaining the tradeoff between straggler barrier delay and dropped overflow orders.",
+    "misconception": "Assumes average station utilization (12.5% per station) determines truck departure time even when one station has 40% of the work."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

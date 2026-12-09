@@ -1,0 +1,694 @@
+{
+  "generated_at": "2026-12-09T16:30:10+00:00",
+  "lab_count": 8,
+  "labs": [
+    {
+      "lab_id": "lab01_gpu_roofline_flashattention",
+      "topic": "01-gpu-memory-roofline-and-flashattention",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "a100_naive_matmul_gflops": 483.75,
+        "a100_naive_fp32_util_pct": 2.48,
+        "h100_fp16_ridge_flop_per_byte": 590.7,
+        "tiled_online_softmax_max_abs_err": 1.94e-16,
+        "n4096_d128_hbm_io_reduction_x": 2.0,
+        "n4096_attn_matrix_mb": 32.0,
+        "n4096_flash_stats_mb": 0.0156
+      },
+      "takeaway": "Naive A100 FP32 matmul hits only 2.48% of peak FLOPs due to 0.25 FLOP/B HBM traffic; tiled online-softmax FlashAttention matches exact attention to 1.9e-16 while cutting N=4096 HBM IO by 2.00x."
+    },
+    {
+      "lab_id": "lab02_kv_cache_pagedattention",
+      "topic": "02-kv-cache-and-pagedattention-vllm",
+      "fundamental_limit": "boundary_constraint",
+      "metrics": {
+        "contiguous_max_batch": 6,
+        "contiguous_kv_util_pct": 27.39,
+        "contiguous_waste_pct": 72.61,
+        "paged_max_batch": 21,
+        "paged_kv_util_pct": 98.34,
+        "paged_internal_frag_pct": 1.66,
+        "batch_capacity_multiplier_x": 3.5,
+        "beam4_cow_blocks_saved_pct": 60.0
+      },
+      "takeaway": "PagedAttention raises feasible batch size from 6 to 21 requests (3.50x) by cutting KV waste from 72.6% to 1.66%, and Copy-on-Write saves 60.0% of blocks on beam-4 decoding."
+    },
+    {
+      "lab_id": "lab03_continuous_batching_radix",
+      "topic": "03-continuous-batching-and-radixattention",
+      "fundamental_limit": "waiting_or_movement",
+      "metrics": {
+        "static_batch_iters": 1330,
+        "continuous_batch_iters": 670,
+        "continuous_batch_speedup_x": 1.99,
+        "static_slot_util_pct": 42.42,
+        "continuous_slot_util_pct": 84.22,
+        "round_robin_prefix_hit_pct": 64.0,
+        "cache_aware_prefix_hit_pct": 76.0
+      },
+      "takeaway": "Iteration-level continuous batching lifts GPU slot utilization from 42.4% to 84.2% (1.99x fewer iterations), and cache-aware RadixAttention routing raises prefix cache hit rate from 64.0% to 76.0%."
+    },
+    {
+      "lab_id": "lab04_prefill_decode_disaggregation",
+      "topic": "04-prefill-decode-disaggregation-distserve",
+      "fundamental_limit": "feedback_or_delay",
+      "metrics": {
+        "colocated_slo_attainment_pct": 10.0,
+        "disagg_2p1d_slo_attainment_pct": 100.0,
+        "colocated_p99_tpot_ms": 37.6,
+        "disagg_2p1d_p99_tpot_ms": 23.0,
+        "colocated_p99_ttft_ms": 220.0,
+        "disagg_2p1d_p99_ttft_ms": 228.0,
+        "colocated_goodput_rps_per_gpu": 0.233,
+        "disagg_2p1d_goodput_rps_per_gpu": 2.329
+      },
+      "takeaway": "Under 350ms TTFT / 35ms TPOT SLOs on 3 GPUs, colocated batching suffers prefill interference (P99 TPOT 37.6ms, 6/60 SLO attainment), whereas 2P1D disaggregation isolates decode (P99 TPOT 23.0ms, 60/60 attainment) even with 8ms KV transfer."
+    },
+    {
+      "lab_id": "lab05_distributed_kv_mooncake_lmcache",
+      "slug": "05-distributed-kv-pools-mooncake-lmcache",
+      "title": "Distributed KV Cache Pools: Transfer vs. Recomputation Crossover",
+      "fundamental_limit": "waiting_or_movement",
+      "status": "pass",
+      "metrics": {
+        "full_recompute_ttft_ms": 2752.0,
+        "crossover_bw_gbps": 3.75,
+        "roce_190GBs_hit_ttft_ms": 76.73,
+        "roce_190GBs_hit_speedup": 35.87,
+        "slow_tcp_hit_speedup": 0.34,
+        "expected_ttft_ms_at_70pct_hit": 879.31
+      },
+      "tiers": {
+        "slow_tcp_1_25GBs": {
+          "bw_gbps": 1.25,
+          "compression_ratio": 1.0,
+          "fetch_ms": 8193.5,
+          "hit_ttft_ms": 8214.83,
+          "speedup_on_hit": 0.34,
+          "beats_local_recompute": false
+        },
+        "roce_4x200g_87GBs": {
+          "bw_gbps": 87.0,
+          "compression_ratio": 1.0,
+          "fetch_ms": 119.2,
+          "hit_ttft_ms": 140.53,
+          "speedup_on_hit": 19.58,
+          "beats_local_recompute": true
+        },
+        "roce_8x400g_190GBs": {
+          "bw_gbps": 190.0,
+          "compression_ratio": 1.0,
+          "fetch_ms": 55.39,
+          "hit_ttft_ms": 76.73,
+          "speedup_on_hit": 35.87,
+          "beats_local_recompute": true
+        },
+        "slow_tcp_with_cachegen_4x": {
+          "bw_gbps": 1.25,
+          "compression_ratio": 4.0,
+          "fetch_ms": 2061.5,
+          "hit_ttft_ms": 2082.83,
+          "speedup_on_hit": 1.32,
+          "beats_local_recompute": true
+        }
+      },
+      "hit_rate_sweep": [
+        {
+          "hit_rate": 0.0,
+          "expected_ttft_ms": 2752.0,
+          "ttft_speedup": 1.0,
+          "prefill_compute_saved_pct": 0.0
+        },
+        {
+          "hit_rate": 0.1,
+          "expected_ttft_ms": 2484.47,
+          "ttft_speedup": 1.11,
+          "prefill_compute_saved_pct": 9.9
+        },
+        {
+          "hit_rate": 0.3,
+          "expected_ttft_ms": 1949.42,
+          "ttft_speedup": 1.41,
+          "prefill_compute_saved_pct": 29.8
+        },
+        {
+          "hit_rate": 0.5,
+          "expected_ttft_ms": 1414.37,
+          "ttft_speedup": 1.95,
+          "prefill_compute_saved_pct": 49.6
+        },
+        {
+          "hit_rate": 0.7,
+          "expected_ttft_ms": 879.31,
+          "ttft_speedup": 3.13,
+          "prefill_compute_saved_pct": 69.5
+        },
+        {
+          "hit_rate": 0.9,
+          "expected_ttft_ms": 344.26,
+          "ttft_speedup": 7.99,
+          "prefill_compute_saved_pct": 89.3
+        }
+      ],
+      "takeaway": "For a 32768-token prefix (10.24 GB KV), remote KV reuse only beats local prefill recomputation (2752.0 ms) above 3.75 GB/s; 190 GB/s RoCE delivers 35.87x faster TTFT on cache hits, whereas 1.25 GB/s TCP is slower than recomputing."
+    },
+    {
+      "lab_id": "lab06_speculative_decoding_verification",
+      "slug": "06-speculative-decoding-and-draft-verification",
+      "title": "Speculative Decoding: Draft Length, Acceptance Rate, and Speedup Envelope",
+      "fundamental_limit": "feedback_or_delay",
+      "status": "pass",
+      "metrics": {
+        "baseline_ms_per_token": 40.0,
+        "alpha_0_85_k4_speedup": 2.831,
+        "alpha_0_85_k8_speedup": 3.162,
+        "alpha_0_90_best_speedup": 3.864,
+        "alpha_0_90_best_k": 12,
+        "alpha_0_30_k12_slowdown_factor": 0.74
+      },
+      "best_by_alpha": {
+        "alpha_0.3": {
+          "alpha": 0.3,
+          "k": 1,
+          "expected_tokens": 1.3,
+          "step_ms": 43.1,
+          "ms_per_token": 33.15,
+          "speedup": 1.206
+        },
+        "alpha_0.5": {
+          "alpha": 0.5,
+          "k": 2,
+          "expected_tokens": 1.75,
+          "step_ms": 46.2,
+          "ms_per_token": 26.4,
+          "speedup": 1.515
+        },
+        "alpha_0.7": {
+          "alpha": 0.7,
+          "k": 4,
+          "expected_tokens": 2.773,
+          "step_ms": 52.4,
+          "ms_per_token": 18.9,
+          "speedup": 2.117
+        },
+        "alpha_0.85": {
+          "alpha": 0.85,
+          "k": 8,
+          "expected_tokens": 5.123,
+          "step_ms": 64.8,
+          "ms_per_token": 12.65,
+          "speedup": 3.162
+        },
+        "alpha_0.9": {
+          "alpha": 0.9,
+          "k": 12,
+          "expected_tokens": 7.458,
+          "step_ms": 77.2,
+          "ms_per_token": 10.35,
+          "speedup": 3.864
+        }
+      },
+      "grid": [
+        {
+          "alpha": 0.3,
+          "k": 1,
+          "expected_tokens": 1.3,
+          "step_ms": 43.1,
+          "ms_per_token": 33.15,
+          "speedup": 1.206
+        },
+        {
+          "alpha": 0.3,
+          "k": 2,
+          "expected_tokens": 1.39,
+          "step_ms": 46.2,
+          "ms_per_token": 33.24,
+          "speedup": 1.203
+        },
+        {
+          "alpha": 0.3,
+          "k": 4,
+          "expected_tokens": 1.425,
+          "step_ms": 52.4,
+          "ms_per_token": 36.77,
+          "speedup": 1.088
+        },
+        {
+          "alpha": 0.3,
+          "k": 8,
+          "expected_tokens": 1.429,
+          "step_ms": 64.8,
+          "ms_per_token": 45.36,
+          "speedup": 0.882
+        },
+        {
+          "alpha": 0.3,
+          "k": 12,
+          "expected_tokens": 1.429,
+          "step_ms": 77.2,
+          "ms_per_token": 54.04,
+          "speedup": 0.74
+        },
+        {
+          "alpha": 0.5,
+          "k": 1,
+          "expected_tokens": 1.5,
+          "step_ms": 43.1,
+          "ms_per_token": 28.73,
+          "speedup": 1.392
+        },
+        {
+          "alpha": 0.5,
+          "k": 2,
+          "expected_tokens": 1.75,
+          "step_ms": 46.2,
+          "ms_per_token": 26.4,
+          "speedup": 1.515
+        },
+        {
+          "alpha": 0.5,
+          "k": 4,
+          "expected_tokens": 1.938,
+          "step_ms": 52.4,
+          "ms_per_token": 27.05,
+          "speedup": 1.479
+        },
+        {
+          "alpha": 0.5,
+          "k": 8,
+          "expected_tokens": 1.996,
+          "step_ms": 64.8,
+          "ms_per_token": 32.46,
+          "speedup": 1.232
+        },
+        {
+          "alpha": 0.5,
+          "k": 12,
+          "expected_tokens": 2.0,
+          "step_ms": 77.2,
+          "ms_per_token": 38.6,
+          "speedup": 1.036
+        },
+        {
+          "alpha": 0.7,
+          "k": 1,
+          "expected_tokens": 1.7,
+          "step_ms": 43.1,
+          "ms_per_token": 25.35,
+          "speedup": 1.578
+        },
+        {
+          "alpha": 0.7,
+          "k": 2,
+          "expected_tokens": 2.19,
+          "step_ms": 46.2,
+          "ms_per_token": 21.1,
+          "speedup": 1.896
+        },
+        {
+          "alpha": 0.7,
+          "k": 4,
+          "expected_tokens": 2.773,
+          "step_ms": 52.4,
+          "ms_per_token": 18.9,
+          "speedup": 2.117
+        },
+        {
+          "alpha": 0.7,
+          "k": 8,
+          "expected_tokens": 3.199,
+          "step_ms": 64.8,
+          "ms_per_token": 20.26,
+          "speedup": 1.975
+        },
+        {
+          "alpha": 0.7,
+          "k": 12,
+          "expected_tokens": 3.301,
+          "step_ms": 77.2,
+          "ms_per_token": 23.39,
+          "speedup": 1.71
+        },
+        {
+          "alpha": 0.85,
+          "k": 1,
+          "expected_tokens": 1.85,
+          "step_ms": 43.1,
+          "ms_per_token": 23.3,
+          "speedup": 1.717
+        },
+        {
+          "alpha": 0.85,
+          "k": 2,
+          "expected_tokens": 2.573,
+          "step_ms": 46.2,
+          "ms_per_token": 17.96,
+          "speedup": 2.227
+        },
+        {
+          "alpha": 0.85,
+          "k": 4,
+          "expected_tokens": 3.709,
+          "step_ms": 52.4,
+          "ms_per_token": 14.13,
+          "speedup": 2.831
+        },
+        {
+          "alpha": 0.85,
+          "k": 8,
+          "expected_tokens": 5.123,
+          "step_ms": 64.8,
+          "ms_per_token": 12.65,
+          "speedup": 3.162
+        },
+        {
+          "alpha": 0.85,
+          "k": 12,
+          "expected_tokens": 5.861,
+          "step_ms": 77.2,
+          "ms_per_token": 13.17,
+          "speedup": 3.037
+        },
+        {
+          "alpha": 0.9,
+          "k": 1,
+          "expected_tokens": 1.9,
+          "step_ms": 43.1,
+          "ms_per_token": 22.68,
+          "speedup": 1.763
+        },
+        {
+          "alpha": 0.9,
+          "k": 2,
+          "expected_tokens": 2.71,
+          "step_ms": 46.2,
+          "ms_per_token": 17.05,
+          "speedup": 2.346
+        },
+        {
+          "alpha": 0.9,
+          "k": 4,
+          "expected_tokens": 4.095,
+          "step_ms": 52.4,
+          "ms_per_token": 12.8,
+          "speedup": 3.126
+        },
+        {
+          "alpha": 0.9,
+          "k": 8,
+          "expected_tokens": 6.126,
+          "step_ms": 64.8,
+          "ms_per_token": 10.58,
+          "speedup": 3.781
+        },
+        {
+          "alpha": 0.9,
+          "k": 12,
+          "expected_tokens": 7.458,
+          "step_ms": 77.2,
+          "ms_per_token": 10.35,
+          "speedup": 3.864
+        }
+      ],
+      "takeaway": "At alpha=0.85, drafting k=8 achieves 3.162x speedup (5.123 tokens/step), whereas at poor alignment (alpha=0.30, k=12) wasted drafts drop speed to 0.74x (slower than baseline)."
+    },
+    {
+      "lab_id": "lab07_moe_routing_expert_parallelism",
+      "slug": "07-moe-routing-and-tensor-expert-parallelism",
+      "title": "MoE Expert Parallelism: Straggler Skew, Capacity Factor, and All-to-All Scaling",
+      "fundamental_limit": "boundary_constraint",
+      "status": "pass",
+      "metrics": {
+        "uniform_layer_ms": 2.608,
+        "skewed_uncapped_straggler_ratio": 4.2,
+        "skewed_uncapped_layer_ms": 7.856,
+        "skewed_cap_1_25_layer_ms": 3.018,
+        "skewed_cap_1_25_drop_rate_pct": 26.69,
+        "ep64_flat_vs_hier_a2a_ratio": 3.23
+      },
+      "regimes": {
+        "uniform_flat": {
+          "ep_ranks": 16,
+          "skew_s": 0.0,
+          "capacity_factor": null,
+          "hierarchical_a2a": false,
+          "mean_tokens_per_rank": 2048.0,
+          "max_tokens_served": 2048,
+          "straggler_ratio": 1.0,
+          "drop_rate_pct": 0.0,
+          "compute_ms": 1.638,
+          "all_to_all_ms": 0.97,
+          "total_layer_ms": 2.608
+        },
+        "uniform_hierarchical": {
+          "ep_ranks": 16,
+          "skew_s": 0.0,
+          "capacity_factor": null,
+          "hierarchical_a2a": true,
+          "mean_tokens_per_rank": 2048.0,
+          "max_tokens_served": 2048,
+          "straggler_ratio": 1.0,
+          "drop_rate_pct": 0.0,
+          "compute_ms": 1.638,
+          "all_to_all_ms": 0.73,
+          "total_layer_ms": 2.368
+        },
+        "skewed_uncapped": {
+          "ep_ranks": 16,
+          "skew_s": 0.9,
+          "capacity_factor": null,
+          "hierarchical_a2a": false,
+          "mean_tokens_per_rank": 2048.0,
+          "max_tokens_served": 8608,
+          "straggler_ratio": 4.2,
+          "drop_rate_pct": 0.0,
+          "compute_ms": 6.886,
+          "all_to_all_ms": 0.97,
+          "total_layer_ms": 7.856
+        },
+        "skewed_cap_1_25": {
+          "ep_ranks": 16,
+          "skew_s": 0.9,
+          "capacity_factor": 1.25,
+          "hierarchical_a2a": false,
+          "mean_tokens_per_rank": 2048.0,
+          "max_tokens_served": 2560,
+          "straggler_ratio": 1.25,
+          "drop_rate_pct": 26.69,
+          "compute_ms": 2.048,
+          "all_to_all_ms": 0.97,
+          "total_layer_ms": 3.018
+        },
+        "skewed_cap_1_50": {
+          "ep_ranks": 16,
+          "skew_s": 0.9,
+          "capacity_factor": 1.5,
+          "hierarchical_a2a": false,
+          "mean_tokens_per_rank": 2048.0,
+          "max_tokens_served": 3072,
+          "straggler_ratio": 1.5,
+          "drop_rate_pct": 22.0,
+          "compute_ms": 2.458,
+          "all_to_all_ms": 0.97,
+          "total_layer_ms": 3.428
+        }
+      },
+      "scaling_sweep": [
+        {
+          "ep_ranks": 8,
+          "flat_a2a_ms": 0.61,
+          "hier_a2a_ms": 0.61,
+          "flat_total_ms": 3.887,
+          "hier_total_ms": 3.887
+        },
+        {
+          "ep_ranks": 16,
+          "flat_a2a_ms": 0.97,
+          "hier_a2a_ms": 0.73,
+          "flat_total_ms": 2.608,
+          "hier_total_ms": 2.368
+        },
+        {
+          "ep_ranks": 32,
+          "flat_a2a_ms": 1.69,
+          "hier_a2a_ms": 0.85,
+          "flat_total_ms": 2.509,
+          "hier_total_ms": 1.669
+        },
+        {
+          "ep_ranks": 64,
+          "flat_a2a_ms": 3.13,
+          "hier_a2a_ms": 0.97,
+          "flat_total_ms": 3.54,
+          "hier_total_ms": 1.38
+        }
+      ],
+      "takeaway": "Under Zipf skew (s=0.9) across 16 EP ranks, the hottest expert receives 4.2x average load, inflating layer latency from 2.608 ms to 7.856 ms; capping at 1.25x cuts latency to 3.018 ms but drops 26.69% of token assignments."
+    },
+    {
+      "lab_id": "lab08_dynamo_slo_goodput_economics",
+      "slug": "08-nvidia-dynamo-and-slo-goodput-economics",
+      "title": "NVIDIA Dynamo: Raw Throughput vs. SLO Goodput & $/M Good Tokens",
+      "fundamental_limit": "incentive_or_proxy_gap",
+      "status": "pass",
+      "metrics": {
+        "peak_colocated_goodput_rps": 6.29,
+        "peak_disaggregated_goodput_rps": 12.0,
+        "goodput_gain_ratio": 1.91,
+        "at_10rps_colocated_dollars_per_m_good": 0.5952,
+        "at_10rps_disagg_dollars_per_m_good": 0.2899,
+        "at_10rps_colocated_tpot_ms": 33.1,
+        "at_10rps_disagg_tpot_ms": 16.1
+      },
+      "colocated_curve": [
+        {
+          "mode": "colocated",
+          "arrival_rps": 2.0,
+          "ttft_ms": 126.9,
+          "tpot_ms": 14.9,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 4600.0,
+          "goodput_rps": 2.0,
+          "good_tok_per_s": 4600.0,
+          "dollars_per_m_raw_tokens": 1.4493,
+          "dollars_per_m_good_tokens": 1.4493
+        },
+        {
+          "mode": "colocated",
+          "arrival_rps": 4.0,
+          "ttft_ms": 136.2,
+          "tpot_ms": 19.3,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 9200.0,
+          "goodput_rps": 4.0,
+          "good_tok_per_s": 9200.0,
+          "dollars_per_m_raw_tokens": 0.7246,
+          "dollars_per_m_good_tokens": 0.7246
+        },
+        {
+          "mode": "colocated",
+          "arrival_rps": 6.0,
+          "ttft_ms": 149.6,
+          "tpot_ms": 23.8,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 13800.0,
+          "goodput_rps": 6.0,
+          "good_tok_per_s": 13800.0,
+          "dollars_per_m_raw_tokens": 0.4831,
+          "dollars_per_m_good_tokens": 0.4831
+        },
+        {
+          "mode": "colocated",
+          "arrival_rps": 8.0,
+          "ttft_ms": 170.6,
+          "tpot_ms": 28.4,
+          "slo_pass_ratio": 0.786,
+          "raw_tok_per_s": 18400.0,
+          "goodput_rps": 6.29,
+          "good_tok_per_s": 14458.1,
+          "dollars_per_m_raw_tokens": 0.3623,
+          "dollars_per_m_good_tokens": 0.4611
+        },
+        {
+          "mode": "colocated",
+          "arrival_rps": 10.0,
+          "ttft_ms": 207.9,
+          "tpot_ms": 33.1,
+          "slo_pass_ratio": 0.487,
+          "raw_tok_per_s": 23000.0,
+          "goodput_rps": 4.87,
+          "good_tok_per_s": 11200.6,
+          "dollars_per_m_raw_tokens": 0.2899,
+          "dollars_per_m_good_tokens": 0.5952
+        },
+        {
+          "mode": "colocated",
+          "arrival_rps": 12.0,
+          "ttft_ms": 293.1,
+          "tpot_ms": 37.9,
+          "slo_pass_ratio": 0.183,
+          "raw_tok_per_s": 27600.0,
+          "goodput_rps": 2.2,
+          "good_tok_per_s": 5057.2,
+          "dollars_per_m_raw_tokens": 0.2415,
+          "dollars_per_m_good_tokens": 1.3182
+        }
+      ],
+      "disaggregated_curve": [
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 2.0,
+          "ttft_ms": 97.6,
+          "tpot_ms": 10.9,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 4600.0,
+          "goodput_rps": 2.0,
+          "good_tok_per_s": 4600.0,
+          "dollars_per_m_raw_tokens": 1.4493,
+          "dollars_per_m_good_tokens": 1.4493
+        },
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 4.0,
+          "ttft_ms": 103.8,
+          "tpot_ms": 11.8,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 9200.0,
+          "goodput_rps": 4.0,
+          "good_tok_per_s": 9200.0,
+          "dollars_per_m_raw_tokens": 0.7246,
+          "dollars_per_m_good_tokens": 0.7246
+        },
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 6.0,
+          "ttft_ms": 112.7,
+          "tpot_ms": 13.0,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 13800.0,
+          "goodput_rps": 6.0,
+          "good_tok_per_s": 13800.0,
+          "dollars_per_m_raw_tokens": 0.4831,
+          "dollars_per_m_good_tokens": 0.4831
+        },
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 8.0,
+          "ttft_ms": 126.7,
+          "tpot_ms": 14.4,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 18400.0,
+          "goodput_rps": 8.0,
+          "good_tok_per_s": 18400.0,
+          "dollars_per_m_raw_tokens": 0.3623,
+          "dollars_per_m_good_tokens": 0.3623
+        },
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 10.0,
+          "ttft_ms": 151.6,
+          "tpot_ms": 16.1,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 23000.0,
+          "goodput_rps": 10.0,
+          "good_tok_per_s": 23000.0,
+          "dollars_per_m_raw_tokens": 0.2899,
+          "dollars_per_m_good_tokens": 0.2899
+        },
+        {
+          "mode": "disaggregated",
+          "arrival_rps": 12.0,
+          "ttft_ms": 208.4,
+          "tpot_ms": 18.0,
+          "slo_pass_ratio": 1.0,
+          "raw_tok_per_s": 27600.0,
+          "goodput_rps": 12.0,
+          "good_tok_per_s": 27600.0,
+          "dollars_per_m_raw_tokens": 0.2415,
+          "dollars_per_m_good_tokens": 0.2415
+        }
+      ],
+      "takeaway": "At 10 req/s, co-located and disaggregated serving post identical raw throughput (23000.0 tok/s), but prefill-decode interference pushes co-located TPOT to 33.1 ms (above the 25.0 ms SLO), inflating true cost from $0.2899/M to $0.5952/M good tokens."
+    }
+  ]
+}

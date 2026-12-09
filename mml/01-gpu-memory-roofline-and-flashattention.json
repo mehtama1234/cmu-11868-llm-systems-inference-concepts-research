@@ -1,0 +1,102 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "domain_synthesis:01-gpu-memory-roofline-and-flashattention",
+  "kind": "domain_synthesis",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "title": "Why can doing more math make an AI chip finish faster?",
+  "question_and_purpose": "Why can a computer chip finish a long reading task much faster when it repeats some math instead of saving every intermediate score?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "workbench",
+    "warehouse",
+    "trip",
+    "chunk",
+    "score"
+  ],
+  "layer_1_plain_answer": "An AI chip computes far faster than it can carry numbers from its large slow warehouse to its tiny fast workbench. Working on one small chunk at a time keeps every temporary score on the workbench and cuts warehouse trips by up to nine times. Repeating a little math on the workbench beats waiting on slow warehouse trips, unless the input is so short that every score already fits on the workbench.",
+  "why_ladder": {
+    "what_changed": "FlashAttention splits query, key, and value matrices into SRAM-sized tiles, rescales running softmax statistics online inside on-chip SRAM without writing the N-by-N score matrix to HBM, and recomputes attention scores in SRAM during the backward pass instead of storing them in HBM.",
+    "why_it_helps": "Eliminating reads and writes of the N-by-N attention matrix between slow HBM (~500 cycles, 1.5-3.35 TB/s) and fast on-chip SRAM (~5 cycles, ~19 TB/s) reduces HBM byte movement from Omega(Nd + N^2) to O(N^2 d^2 M^-1) and keeps arithmetic units fed.",
+    "why_that_matters": "Modern GPUs stall on off-chip data movement rather than arithmetic throughput (naive FP32 matmul on A100 uses only 2.48% of peak FP32 FLOPs; FlashAttention backward does 13% more FLOPs yet cuts HBM IO 9x and runtime 6x), so cutting HBM trips removes the primary waiting bottleneck on long sequences.",
+    "fundamental_limit": "waiting_or_movement",
+    "simple_picture": "A carpenter who walks across a giant warehouse for every single screw spends all day walking; carrying a small tray of screws to the workbench and re-measuring one mark on the spot finishes the table six times sooner.",
+    "disproof_test": "Run attention on a very short sequence where the entire N-by-N score matrix already fits inside on-chip SRAM/L2, or on a hypothetical chip whose HBM bandwidth exceeds compute demand (ridge point below 1 FLOP/byte); if recomputation and tiling still beat standard unfused attention in wall-clock time there, the HBM-movement explanation is wrong."
+  },
+  "familiar_situation": {
+    "example": "Cooking a stew by bringing a small cutting board of chopped ingredients next to the stove instead of walking back to a basement pantry after every single carrot slice.",
+    "what_analogy_does_not_preserve": "In cooking, you do not have to rescale a running weighted average when a new batch of ingredients arrives; in tiled attention, softmax couples every key in a row, so each new tile must rescale earlier partial outputs by the updated maximum and sum."
+  },
+  "concepts": [
+    {
+      "word": "workbench",
+      "meaning": "The tiny, ultra-fast memory right next to the chip's math units."
+    },
+    {
+      "word": "warehouse",
+      "meaning": "The large, slower main chip memory that holds full tables of numbers."
+    },
+    {
+      "word": "trip",
+      "meaning": "Moving a block of numbers back and forth between the warehouse and the workbench."
+    },
+    {
+      "word": "chunk",
+      "meaning": "A small slice of input rows and columns sized to fit on the workbench at once."
+    },
+    {
+      "word": "score",
+      "meaning": "How strongly one word in a sequence pays attention to another word."
+    }
+  ],
+  "relationships": [
+    "Writing every pairwise score to the warehouse forces quadratic data movement that starves fast math units.",
+    "Processing one chunk at a time on the workbench with running rescaling eliminates warehouse score writes and cuts wall-clock waiting.",
+    "Overlapping asynchronous memory copies with math and exponential units hides remaining hardware stalls on Hopper and Blackwell GPUs."
+  ],
+  "mechanism": [
+    "Load a small chunk of keys and values from slow HBM into fast on-chip SRAM.",
+    "Stream chunks of queries through SRAM, computing local similarity scores and updating the running maximum, sum, and rescaled output without writing the N-by-N score matrix to HBM.",
+    "Store only the final output and per-row normalization statistics in HBM, recomputing score chunks on-chip during the backward pass."
+  ],
+  "boundary": "During single-token autoregressive decode (query length 1), every cached key and value vector must still be read from HBM once per step, so tiling cannot turn decode attention into a compute-bound kernel; likewise, for tiny sequences that already fit in cache, recomputation adds FLOPs with no IO savings.",
+  "precise_terms": [
+    {
+      "term": "Arithmetic Intensity & Roofline Model",
+      "plain_anchor": "ratio of math work done on the workbench per byte carried from the warehouse"
+    },
+    {
+      "term": "HBM vs. On-Chip SRAM",
+      "plain_anchor": "the large slow warehouse (~500 cycles) versus the tiny fast workbench (~5 cycles)"
+    },
+    {
+      "term": "IO-Aware Tiling & Online Softmax Rescaling",
+      "plain_anchor": "working chunk by chunk on the workbench while adjusting the running score totals"
+    },
+    {
+      "term": "FlashAttention-3 (WGMMA, TMA, Pingpong & Persistent Kernels)",
+      "plain_anchor": "overlapping warehouse deliveries, matrix math, and slow exponential steps on Hopper GPUs"
+    }
+  ],
+  "evidence": {
+    "source": "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Does not prove that tiling eliminates HBM bandwidth bottlenecks during single-token decode or that FP8 Hadamard incoherent processing preserves accuracy across all reasoning tasks without calibration.",
+    "source_sha256": "00309dc9532dd3a9d62aca67acd5381204da6d4c34759c3f75e032bc31c163c6",
+    "verification_lab": "labs/lab01_gpu_roofline_flashattention.py"
+  },
+  "challenge": "A skeptic argues that doing 13% more arithmetic operations in the backward pass must always slow down a program. Comparing HBM byte transfers (40.3 GB vs. 4.4 GB) against arithmetic time on an A100 shows that warehouse transfer time dominates compute time by an order of magnitude, resolving the paradox.",
+  "transfer": {
+    "scenario": "A data engineer processes a 100 GB customer table stored on a slow network disk by running three separate Python scripts that each read the full table, transform one column, and write a new 100 GB file back to disk. A colleague suggests fusing all three steps into one streaming pass that recomputes a small lookup hash in CPU cache instead of saving it to disk.",
+    "question": "Predict which pipeline finishes sooner and name the condition under which the single-pass design stops helping."
+  },
+  "rubric": {
+    "strong": "Predicts the fused streaming pass finishes much sooner because network disk movement is far slower than CPU cache math, and notes it stops helping when the table is tiny enough to sit in RAM or when the recomputed hash is heavier than the disk transfer.",
+    "partial": "Correctly chooses the fused pass to save disk space without connecting wall-clock speed to the ratio of transfer speed versus compute speed.",
+    "misconception": "Assumes recomputing the lookup hash makes the single-pass pipeline slower because it performs more total CPU instructions."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}

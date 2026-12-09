@@ -1,0 +1,104 @@
+{
+  "contract": "first_principles_mml_packet.v1",
+  "id": "cmu_11868:08-nvidia-dynamo-and-slo-goodput-economics",
+  "kind": "course_lecture",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "title": "NVIDIA Dynamo and SLO Goodput Economics",
+  "question_and_purpose": "Why can a busy factory ship more total boxes per hour yet lose money because too many deliveries arrive late?",
+  "prior_understanding": "unknown",
+  "everyday_words": [
+    "count",
+    "late",
+    "split",
+    "promise",
+    "cost"
+  ],
+  "layer_1_plain_answer": "Tracking only the raw count of finished orders hides how many arrived too late to keep a customer promise. When heavy setup jobs share the same machines as steady delivery jobs, the delays pile up and ruin the real cost per on-time order. A smart serving fleet must split those two kinds of work and scale each pool to protect the latency promise.",
+  "why_ladder": {
+    "what_changed": "NVIDIA Dynamo replaces raw-throughput co-located serving with an SLA-driven disaggregated control plane combining separate Prefill and Decode GPU pools, KV-aware routing, an online ARIMA/Prophet Planner, offline AIConfigurator, and tiered NIXL KV transfer.",
+    "why_it_helps": "Separating compute-bound prefill from memory-bandwidth-bound decode removes cross-phase interference and lets each pool run its own parallelism and replica count, while KV-aware routing sends requests to workers that already hold matching prefix caches.",
+    "why_that_matters": "Optimizing raw throughput as a proxy for serving cost breaks down whenever large batches violate TTFT or TPOT deadlines; measuring and scheduling directly for SLO goodput aligns GPU spend with billable on-time requests.",
+    "fundamental_limit": "incentive_or_proxy_gap",
+    "simple_picture": "A restaurant separates bulk catering prep from the fast lunch counter so a 200-box catering order never makes walk-in diners wait 40 minutes for a sandwich and walk out unpaid.",
+    "disproof_test": "If all requests have no latency deadline (such as offline batch post-training) or if prompts are so short that prefill never stalls decode, co-located serving matches or beats disaggregated serving on $/M tokens without incurring KV transfer overhead."
+  },
+  "familiar_situation": {
+    "example": "A delivery hub pays drivers strictly by total parcels delivered per shift, so drivers cram vans full and start late—raising total parcels per hour while missing guaranteed 2-hour delivery windows.",
+    "what_analogy_does_not_preserve": "Delivery vans carry independent parcels, whereas LLM prefill produces large KV cache tensors that must be moved over high-bandwidth interconnects (such as NIXL/RDMA) to the decode worker before the first token streams."
+  },
+  "concepts": [
+    {
+      "word": "count",
+      "meaning": "Raw system throughput measured as total requests or tokens per second regardless of delay."
+    },
+    {
+      "word": "late",
+      "meaning": "Requests that miss either the first-token wait limit (TTFT) or per-token streaming pace limit (TPOT)."
+    },
+    {
+      "word": "split",
+      "meaning": "Disaggregating compute-heavy prefill and memory-heavy decode onto separate independently scaled GPU pools."
+    },
+    {
+      "word": "promise",
+      "meaning": "The application Service Level Objective (SLO) defining acceptable TTFT and TPOT bounds."
+    },
+    {
+      "word": "cost",
+      "meaning": "True serving economics measured as dollars per on-time good request rather than dollars per raw token."
+    }
+  ],
+  "relationships": [
+    "Pushing batch size up on co-located GPUs raises raw throughput while causing prefill spikes to violate decode TPOT promises, collapsing goodput.",
+    "Disaggregating prefill and decode eliminates cross-phase interference and decouples parallelism choices, expanding the SLO-compliant operating region.",
+    "KV-aware routing paired with dynamic P/D autoscaling lowers TTFT and raises goodput per GPU under shifting input/output length distributions."
+  ],
+  "mechanism": [
+    "Profile model latency across input/output lengths offline (AIConfigurator) to choose initial disaggregated Prefill and Decode GPU pool topologies.",
+    "Route incoming requests using a KV-aware router that balances prefix cache hit rate against live worker queue load.",
+    "Continuously monitor TTFT and TPOT metrics via the online Planner to autoscale Prefill and Decode pools independently and transfer KV state over NIXL."
+  ],
+  "boundary": "When workloads are latency-insensitive offline batch jobs (where raw throughput equals goodput) or when traffic shifts faster than autoscaling reacts on static P/D splits, disaggregation overhead can outweigh interference savings.",
+  "precise_terms": [
+    {
+      "term": "Goodput (SLO-Compliant Throughput)",
+      "plain_anchor": "count of requests per second that actually keep both latency promises"
+    },
+    {
+      "term": "TTFT & TPOT Service Level Objectives (SLOs)",
+      "plain_anchor": "strict time promises for the first word and for the steady pace of each following word"
+    },
+    {
+      "term": "Prefill/Decode Disaggregation (NVIDIA Dynamo)",
+      "plain_anchor": "splitting heavy prompt reading and steady word generation onto separate GPU pools"
+    },
+    {
+      "term": "KV-Aware Routing & Online Planner",
+      "plain_anchor": "sending requests to workers that already hold matching notes while resizing pools as traffic shifts"
+    }
+  ],
+  "evidence": {
+    "source": "raw-material/auto-ingested/llmsys-26-dynamo-vikram-mailthody-0ddbeb69382d5c168b6d4636a82185.txt",
+    "source_sha256": "1252b2cc96dadab0430db0b19d6c1ebbf6c96b987c6d12da75be13204c9f048e",
+    "secondary_source": "raw-material/auto-ingested/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.txt",
+    "secondary_source_sha256": "05acbb11f0ad31c0d6a4347f5b603445633dd168e29c1d9ec5e87ed62f007605",
+    "inspection_scope": "complete_source_read",
+    "what_proof_does_not_establish": "Slide case studies (Baseten 2x TTFT / 1.5x TPOT / 1.6x TPS on Qwen3-480B; Alibaba ACK 80% TTFT reduction with 5% fewer GPUs; 2.2x TTFT with KV offloading) reflect specific multi-turn/code workloads and hardware clusters; exact TCO savings depend on workload ISL/OSL mix and interconnect speed.",
+    "verification_lab": "labs/lab08_dynamo_slo_goodput_economics.py"
+  },
+  "challenge": "Objection: Why not just tune chunked prefill on co-located GPUs instead of disaggregating? Check: llmsys-26-dynamo (Pages 34–35) shows co-location still couples parallelism and resource sizing between compute-bound prefill and memory-bound decode, limiting goodput under strict joint TTFT/TPOT SLOs.",
+  "transfer": {
+    "scenario": "A cloud API team celebrates doubling its cluster's tokens-per-second benchmark by increasing max batch size on co-located GPUs, but customer churn rises because interactive IDE autocomplete users now see 900 ms first-token stalls whenever long document summaries enter the batch.",
+    "question": "Why did the team's headline metric improve while product revenue fell, and what architectural and metric change fixes it?"
+  },
+  "rubric": {
+    "strong": "Identifies the proxy gap between raw throughput and SLO goodput: co-located long prefills caused TTFT/TPOT violations that invalidated interactive requests; switching optimization to SLO goodput ($/good request) and disaggregating prefill from decode restores on-time delivery.",
+    "partial": "Notes that latency got worse for autocomplete users without naming the raw-throughput proxy trap or the prefill-decode coupling mechanism.",
+    "misconception": "Assumes higher GPU utilization and higher tokens/sec automatically mean lower serving cost per useful customer request."
+  },
+  "revision_data": {
+    "version": 1,
+    "review_status": "draft_awaiting_meaning_review",
+    "claims_allowed": false
+  }
+}
