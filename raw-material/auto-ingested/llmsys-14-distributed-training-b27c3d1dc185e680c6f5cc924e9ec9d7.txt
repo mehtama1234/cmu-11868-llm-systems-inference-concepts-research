@@ -1,0 +1,659 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-14-distributed-training-b27c3d1dc185e680c6f5cc924e9ec9d7.pdf
+
+=== PAGE 1/48 ===
+Distributed Training
+Lei Li
+1
+
+=== PAGE 2/48 ===
+• Overview of large-scale model training
+• Multi-GPU communication
+• Data Parallel Training via AllReduce
+4
+Outline
+
+=== PAGE 3/48 ===
+Transformer
+GPT1
+GPT2
+GPT3 Gopher
+PALM
+GPT4
+Nemotron
+LLaMA3-8B
+LLaMA3.1
+Qwen2
+DeepSeek-v3
+0
+0
+1
+10
+100
+1,000
+10,000
+2016 2017 2018 2019 2020 2021 2022 2023 2024 2025
+size(B)
+5
+Scale of LLMs
+671B
+1.8T
+
+=== PAGE 4/48 ===
+GPT1
+GPT2
+GPT3 Gopher
+PALM
+GPT4 LLaMA3.1
+Qwen2
+DeepSeek-v3
+0
+1
+10
+100
+1,000
+10,000
+100,000
+2017 2018 2019 2020 2021 2022 2023 2024 2025 2026
+Tokens (B)
+6
+Scale of Training Data
+15T
+
+=== PAGE 5/48 ===
+• Pretraining for Deepseek V3 (671B)
+o 2,048 H800 GPUs
+o trained for 2 months
+o a total of 2.664 million H800 GPU hours
+• LLaMA 3.1(405B) 
+o using 16,000 H100 GPUs
+o a total of 30.84 million GPU hours
+7
+Large-scale Distribution Training
+
+=== PAGE 6/48 ===
+Strategies for Scalable Training
+8
+Partition the data
+single node 
+data parallel
+distributed 
+data parallel
+parameter 
+server
+Partition the Model
+Model 
+parallel
+Pipeline 
+parallel
+Tensor 
+parallel
+
+=== PAGE 7/48 ===
+9
+Classical Distributed Training: Parameter Server
+Data
+worker worker worker worker
+local grad local grad local grad local grad
+push (worker to server)
+partition
+Parameter server
+aggregate grads, update parameters
+pull
+1
+2
+3
+ 3
+ 3
+ 3
+4
+5
+
+=== PAGE 8/48 ===
+• Overview of large-scale model training
+• Multi-GPU communication
+• Data Parallel Training via AllReduce
+10
+Outline
+
+=== PAGE 9/48 ===
+• NCCL (Nvidia Collective Communication Library)
+o provides inter-GPU communication APIs
+o both collective and point-to-point send/receive primitives
+o supports various of interconnect technologies
+• PCIe
+• NVLink
+• InfiniBand
+• IP sockets
+o Operations are tied to a CUDA stream.
+11
+Multi-GPU Communication
+
+=== PAGE 10/48 ===
+• Broadcast
+• Reduce
+• ReduceScatter
+• AllGather
+• AllReduce
+12
+NCCL Primitives
+
+=== PAGE 11/48 ===
+• The Broadcast operation copies an N-element buffer on the 
+root rank to all ranks (devices).
+13
+Broadcast
+ncclResult_t ncclBroadcast(const void* sendbuff, void* recvbuff, 
+size_t count, ncclDataType_t datatype, int root, ncclComm_t comm, cudaStream_t stream)
+
+=== PAGE 12/48 ===
+• Compute reduction (max, min, sum) across devices and 
+write on one rank (device)
+14
+Reduce
+ncclResult_t ncclReduce(const void* sendbuff, void* recvbuff, 
+size_t count, ncclDataType_t datatype, ncclRedOp_t op, int root, ncclComm_t comm, 
+cudaStream_t stream)
+
+=== PAGE 13/48 ===
+• Compute reduction (sum, min, max) across devices and 
+writing the result in the receive buffers of every rank.
+15
+AllReduce (=Reduce & Broadcast) 
+ncclResult_t ncclAllReduce(const void* sendbuff, void* recvbuff, size_t count, ncclDataType_t 
+datatype, ncclRedOp_t op, ncclComm_t comm, cudaStream_t stream)
+
+=== PAGE 14/48 ===
+• Compute reduction (sum, min, max) and writing parts of 
+results scattered in ranks
+16
+ReduceScatter
+ncclResult_t ncclReduceScatter(const void* sendbuff, void* recvbuff, size_t recvcount, 
+ncclDataType_t datatype, ncclRedOp_t op, ncclComm_t comm, cudaStream_t stream)
+
+=== PAGE 15/48 ===
+• gathers N values from k ranks into an output of size k*N, 
+and distributes that result to all ranks (devices).
+17
+AllGather
+ncclResult_t ncclAllGather(const void* sendbuff, void* recvbuff, size_t sendcount, 
+ncclDataType_t datatype, ncclComm_t comm, cudaStream_t stream)
+AllReduce = ReduceScatter & AllGather
+
+=== PAGE 16/48 ===
+• device memory local to the CUDA device
+• host memory registered using cudaHostRegister or 
+cudaGetDevicePointer
+• managed and unified memory.
+18
+Data Pointers in CUDA
+
+=== PAGE 17/48 ===
+ncclGroupStart(); 
+ncclSend(sendbuff, sendcount, sendtype, peer, comm, stream); 
+ncclRecv(recvbuff, recvcount, recvtype, peer, comm, stream); 
+ncclGroupEnd();
+19
+Point-to-Point Communication
+
+=== PAGE 18/48 ===
+• NCCL uses rings to move data across all GPUs and 
+perform reductions. 
+20
+How Reduce is Implemented?
+
+=== PAGE 19/48 ===
+21
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+
+=== PAGE 20/48 ===
+22
+Broadcast with unidirectional ring
+Step 1: t = N/B 
+N=bytes to transfer
+B=bandwidth
+
+=== PAGE 21/48 ===
+23
+Broadcast with unidirectional ring
+Step 1: t = N/B 
+Step 2: t = N/B 
+N=bytes to transfer
+B=bandwidth
+
+=== PAGE 22/48 ===
+24
+Broadcast with unidirectional ring
+Step 1: t = N/B 
+Step 2: t = N/B 
+Step 3: t = N/B
+total time=(K-1) N/B 
+N=bytes to transfer
+B=bandwidth
+
+=== PAGE 23/48 ===
+25
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+
+=== PAGE 24/48 ===
+26
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+Step 1: t = N/SB 
+break data into S messages
+
+=== PAGE 25/48 ===
+27
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+Step 1: t = N/SB 
+Step 2: t = N/SB 
+break data into S messages
+
+=== PAGE 26/48 ===
+28
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+Step 1: t = N/SB 
+Step 2: t = N/SB 
+Step 3: t = N/SB
+break data into S messages
+
+=== PAGE 27/48 ===
+29
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+Step 1: t = N/SB 
+Step 2: t = N/SB 
+Step 3: t = N/SB
+Step 4: t = N/SB
+break data into S messages
+
+=== PAGE 28/48 ===
+30
+Broadcast with unidirectional ring
+N=bytes to transfer
+B=bandwidth
+Step 1: t = N/SB 
+Step 2: t = N/SB 
+Step 3: t = N/SB
+Step 4: t = N/SB
+…
+total time=(K-2+S)N/SB
+~=N/B 
+break data into S messages
+
+=== PAGE 29/48 ===
+//initializing NCCL, group API is required around ncclCommInitRank as it is 
+//called across multiple GPUs in each thread/process NCCLCHECK(ncclGroupStart()); 
+for (int i=0; i<nDev; i++) { 
+  CUDACHECK(cudaSetDevice(localRank*nDev + i));
+  NCCLCHECK(ncclCommInitRank(comms+i, nRanks*nDev, id, myRank*nDev + i)); 
+} 
+NCCLCHECK(ncclGroupEnd()); 
+//calling NCCL communication API. Group API is required when using 
+//multiple devices per thread/process 
+NCCLCHECK(ncclGroupStart()); 
+for (int i=0; i<nDev; i++) 
+  NCCLCHECK(ncclAllReduce((const void*)sendbuff[i], (void*)recvbuff[i], size, ncclFloat, ncclSum, comms[i], s[i]));
+NCCLCHECK(ncclGroupEnd()); 
+//synchronizing on CUDA stream to complete NCCL communication 
+for (int i=0; i<nDev; i++) 
+  CUDACHECK(cudaStreamSynchronize(s[i]));
+31
+Example
+
+=== PAGE 30/48 ===
+• Pull: ncclBroadcast
+o Parameter server to send parameters to all workers
+• Push: ncclReduce
+o workers send grads to server and sum
+• Synchronization: 
+o workers need to wait for server to send param
+o server need to wait for work to send grad * N
+32
+Implementing Parameter Server using 
+NCCL
+
+=== PAGE 31/48 ===
+• Overview of large-scale model training
+• Multi-GPU communication
+• Data Parallel Training via AllReduce
+33
+Outline
+
+=== PAGE 32/48 ===
+35
+Data Parallel Training
+Data
+worker worker worker worker
+local grad local grad local grad local grad
+partition
+1
+2
+ 2
+ 2
+ 2
+4
+ AllReduce (compute average grad)
+param update param update param update param update
+4
+ 4
+3
+4
+ 4
+
+=== PAGE 33/48 ===
+36
+How to Synchronize Gradients?
+• Naïve all-reduce
+
+=== PAGE 34/48 ===
+37
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0 d1 d2 d3
+a0 a1 a2 a3
+b0 b1 b2 b3
+c0 c1 c2 c3
+
+=== PAGE 35/48 ===
+38
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0 d1 d2 d3
+a0a0 a1 a2 a3
+b0 b1 b2 b3
+c0 c1 c2 c3
+b1c2
+d3
+
+=== PAGE 36/48 ===
+39
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0 d1
+d2+c2
+d3
+a0 a1 a2
+a3+d3
+a0+b0
+b1 b2 b3
+c0
+b1+c1
+c2 c3
+
+=== PAGE 37/48 ===
+40
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0 d1
+c2+d2
+d3
+a0 a1 a2
+a3+d3
+a0+b0
+b1 b2 b3
+c0
+b1+c1
+c2 c3
+a3+d3
+a0+b0b1+c1
+c2+d2
+
+=== PAGE 38/48 ===
+41
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0
+b1+c1
++d1
+c2+d2
+d3
+a0 a1
+a2+c2
++d2
+a3+d3
+a0+b0
+b1 b2
+a3+b3
++d3
+a0+b0
++c0
+b1+c1
+c2 c3
+
+=== PAGE 39/48 ===
+42
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+d0
+b1+c1
++d1
+c2+d2
+d3
+a0 a1
+a2+c2
++d2
+a3+d3
+a0+b0
+b1 b2
+a3+b3
++d3
+a0+b0
++c0
+b1+c1
+c2 c3
+a2+c2+d2
+a3+b3+d3a0+b0+c0
+b1+c1+d1
+
+=== PAGE 40/48 ===
+43
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+a0+b0
+c0+d0
+b1+c1
++d1
+c2+d2
+d3
+a0
+a1+b1
+c1+d1
+a2+c2
++d2
+a3+d3
+a0+b0
+b1
+a2+b2
+c2+d2
+a3+b3
++d3
+a0+b0
++c0
+b1+c1
+c2
+a3+b3
+c3+d3
+
+=== PAGE 41/48 ===
+44
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+a0+b0
+c0+d0
+b1+c1
++d1
+c2+d2
+d3
+a0
+a1+b1
+c1+d1
+a2+c2
++d2
+a3+d3
+a0+b0
+b1
+a2+b2
+c2+d2
+a3+b3
++d3
+a0+b0
++c0
+b1+c1
+c2
+a3+b3
+c3+d3
+
+=== PAGE 42/48 ===
+45
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+a0+b0
+c0+d0
+a1+b1
+c1+d1
+a2+b2
+c2+d2
+a3+b3
+c3+d3
+
+=== PAGE 43/48 ===
+46
+Ring AllReduce
+worker 0
+worker 1
+worker 2
+worker 3
+a0+b0
+c0+d0
+a1+b1
+c1+d1
+a2+b2
+c2+d2
+a3+b3
+c3+d3
+a0+b0
+c0+d0
+a1+b1
+c1+d1
+a2+b2
+c2+d2
+a3+b3
+c3+d3
+a0+b0
+c0+d0
+a1+b1
+c1+d1
+a2+b2
+c2+d2
+a0+b0
+c0+d0
+a1+b1
+c1+d1
+a2+b2
+c2+d2
+a3+b3
+c3+d3
+AllGather
+
+=== PAGE 44/48 ===
+47
+Ring all-reduce: Implementing Scatter-reduce
+for (int i = 0; i < size - 1; i++) {
+int recv_chunk = (rank - i - 1 + size) % size;
+int send_chunk = (rank - i + size) % size;
+float* segment_send = &(output[segment_ends[send_chunk] -
+ segment_sizes[send_chunk]]);
+MPI_Irecv(buffer, segment_sizes[recv_chunk],
+ datatype, recv_from, 0, MPI_COMM_WORLD, &recv_req);
+MPI_Send(segment_send, segment_sizes[send_chunk],
+ MPI_FLOAT, send_to, 0, MPI_COMM_WORLD);
+float *segment_update = &(output[segment_ends[recv_chunk] -
+  segment_sizes[recv_chunk]]);
+// Wait for recv to complete before reduction
+MPI_Wait(&recv_req, &recv_status);
+reduce(segment_update, buffer, segment_sizes[recv_chunk]);
+}
+
+=== PAGE 45/48 ===
+48
+Ring all-reduce: Implementing All-gather
+for (size_t i = 0; i < size_t(size - 1); ++i) {
+int send_chunk = (rank - i + 1 + size) % size;
+int recv_chunk = (rank - i + size) % size;
+// Segment to send - at every iteration we send segment (r+1-i)
+float* segment_send = &(output[segment_ends[send_chunk] -
+ segment_sizes[send_chunk]]);
+// Segment to recv - at every iteration we receive segment (r-i)
+float* segment_recv = &(output[segment_ends[recv_chunk] -
+ segment_sizes[recv_chunk]]);
+MPI_Sendrecv(segment_send, segment_sizes[send_chunk],
+datatype, send_to, 0, segment_recv,
+segment_sizes[recv_chunk], datatype, recv_from,
+0, MPI_COMM_WORLD, &recv_status);
+}
+
+=== PAGE 46/48 ===
+• Parameter Server
+o needs to synchronize twice (parameters and local gradients)
+• AllReduce Data Parallel
+o each local worker needs to update parameters 
+o redundant? 
+o local updating is much faster than transferring data across gpus
+49
+Parameter Server vs AllReduce Data 
+Parallel
+
+=== PAGE 47/48 ===
+• Overall idea: partition the data, distribute the 
+forward/backward
+• Parameter Server
+o server to update and distribute parameters, worker to get local 
+grad
+• NCCL Multi-GPU communication
+o using ring and batching to reduce the latency for Broadcast
+• Data Parallel Training via All Reduce 
+o Efficient Ring AllReduce (ScatterReduce+AllGather) 50
+Summary
+
+=== PAGE 48/48 ===
+• PyTorch Distributed: Experiences on Accelerating Data 
+Parallel Training. VLDB 2020.
+51
+Reading for next lecture

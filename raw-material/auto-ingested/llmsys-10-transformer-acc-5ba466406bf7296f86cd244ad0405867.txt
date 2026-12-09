@@ -1,0 +1,1158 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-10-transformer-acc-5ba466406bf7296f86cd244ad0405867.pdf
+
+=== PAGE 1/66 ===
+Lei Li
+Accelerating Transformer Training and Inference
+
+=== PAGE 2/66 ===
+Natural Language 
+Supervision for Vision (CLIP)
+Language Model (BERT, 
+T5, GPT3/4)
+Image Classiﬁcation (Vision 
+Transformer, Swin-Transformer)
+Speech Recognition 
+(wav2vec, HuBERT)
+Transformers
+Text to Image (Stable Diﬃsion)
+Transformer Models as universal architecture
+2
+
+=== PAGE 3/66 ===
+💰
+Training Large Models Are Expensive!
+3
+Carbon footprint: 
+Training GPT3 = 
+driving a car for 
+146 years!
+= 1 Car Year CO2
+
+=== PAGE 4/66 ===
+Recap Transformer Architecture
+4
+<BOS> I like
+I like sing
+Encoder Decoder
+MHA + FFN
+MHA 
++FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+Softmax Softmax Softmax
+I like singing and dancing.
+Token 
+Embedding 
+Table
+我⼀和…
+MHA + FFN
+Token 
+Embedding 
+Table
+Ilike you…
+我喜欢唱歌和跳舞。
+
+=== PAGE 5/66 ===
+Transformer Training Stages
+5
+Model Replicas
+Data Shards
+Samples
+ForwardBackward
+Gradients
+Synchronization
+Aggregated Gradients
+Update Parameters
+
+=== PAGE 6/66 ===
+This Lecture 
+Accelerated GPU Computation for 
+Transformer Training
+for moderate model size (< GPU memory)
+based on LightSeq library
+LightSeq: A High Performance Inference Library for Transformers. Wang et al 2021. 
+LightSeq2: Accelerated Training for Transformer-based Models on GPUs. Wang et al 2022. 
+TensorRT-LLM (FasterTransformer), only for inference
+
+=== PAGE 7/66 ===
+Comparison of Acceleration Libraries for Transformers
+7
+Full Transformer Training Inference PyTorchTensorﬂow
+TensorRT-LLM ✔ ✘ ✔ ✔ ✔
+✔ ✘ ✔ ✔ ?
+✔* ✔ ✔ ✔ ✘
+✔ ✔ ✔ ✔ ✔
+*DeepSpeed implemented Transformer Kernel in Oct 2022
+
+=== PAGE 8/66 ===
+p′ 
+p′ 
+p
+p
+g′ 
+g′ 
+g
+g
+LightSeq/LightSeq2 Optimization Overview
+8
+x
+x
+Dropout
+x
+x
+x
+Dropout
+Computational 
+Graph 
+Optimizations
+g1
+ g′ 
+1
+p′ 
+1
+p1
+Copy 
+FP32
++
+Copy 
+FP16
+g
+p
+fp32+
+Optimize Optimize
+∇x
+∇x
+∇w
+ ×
+Layer 
+Norm
+∇x
+Reuse Memory
+Trainer Speedup Memory 
+Management
+σ(x)
+μ(x)
+Mean
+x
+x
+μ(x2)
+Dependent 
+Reduction 
+Rewriting
+Optimize
+Var
+x
+μ(x)
+Mean 
+Square
+ Mean
+σ(x)
+
+=== PAGE 9/66 ===
+Technique 1: Kernel Fusion
+9
+3~5μs
+=4000 cycles
+
+=== PAGE 10/66 ===
+Kernel Fusion Example
+C = A + B           C = MatAdd(A, B)
+E = C + D           E = MatAdd(C, D)
+needs two kernel executions.
+If we write a custom kernel to add three matrices
+E = A + B + D             E = TriMatAdd(A, B, D)
+only needs one kernel. 
+Beneﬁts: 
+•reduce overhead
+•reduce extra memory access
+10
+4 load, 2 stores, 2 matrix add.
+3 load, 1 store, 2 matrix add.
+
+=== PAGE 11/66 ===
+MultiHead Attention And Feed Forward Network
+11
+VxKxQx
+Dot Product
+Softmax
+Linear
+×
+LayerNorm
+yi=wi
+xi−μ(x)
+σ(x) +bi
++
+ Linear
+ReLU
+Linear
+LayerNorm
++MHA FFN
+
+=== PAGE 12/66 ===
+Bias adding & Dropout & Residual
+Y=Y⋅Wout
+Reshape  Y
+Y=S⋅V
+Dropout
+Softmax
+S=Q⋅KT/dK
+Bias adding & Reshape Q,K,V
+Q,K,V=Y⋅(WQ,WK,WV)
+LayerNorm
+Embedding
+ LayerNorm
+Y=Y⋅W1
+Bias adding & ReLU & Dropout
+Y=Y⋅W2
+Bias adding & Dropout & Residual
+Softmax
+Y=Y⋅Wemb
+Cross Entropy
+N Layers …
+Accelerate non-GEMM Operators via Fusion
+12
+Self 
+Attention
+FFN
+Criterion
+Custom Reduce
+cuBLAS GEMM
+Custom Elementwise
+
+=== PAGE 13/66 ===
+Fused Embedding Forward Operator
+13
+w
+Ew
+Lookup
+E
+×
+x
+s
+ +
+p
+Pp
+Lookup
+P
+x
+Dropout
+y
+Mask
+Position
+Embedding
+Table
+Word
+Embedding
+Table
+Word Position
+Scale
+(Constant)
+Fuse
+w
+Dropout(s⋅Ew+Pp)
+E
+s
+ p
+P
+y
+Mask
+y=Dropout(s⋅Ew+Pp)
+Less IO for intermediate results 
+Less Kernel launch overhead
+5 cuda kernel launches 1 cuda kernel launch
+
+=== PAGE 14/66 ===
+Fused Embedding Backward Operator
+14
+w
+∇Ew
+Reduce 
+Sum
+∇E
+×
+s
+∇x
+⊙
+∇y
+Mask
+w
+∇E
+s
+∇y
+Mask
+  
+ Mask 
+& AtomicAdd
+s⋅∇y
+⊙
+Aggregate 
+Gradients of 
+same words
+Fuse
+∇E=ReduceSum(s⋅∇y⊙Mask)
+3 cuda kernel 
+launches
+1 cuda kernel 
+launch
+
+=== PAGE 15/66 ===
+Code Example: Embedding Forward
+15
+Word Embedding
+Lookup 
+Positional Embedding
+Lookup 
+Scale
+Dropout mask
+Apply dropout
+https://github.com/bytedance/lightseq/blob/master/lightseq/csrc/kernels/cuda/embedding_kernels.cu
+
+=== PAGE 16/66 ===
+Code Example: Embedding Backward
+16
+Gradient clipping
+Gradient accumulation
+Dropout mask
+Scale 
+Reduce sum
+https://github.com/bytedance/lightseq/blob/master/lightseq/csrc/kernels/cuda/embedding_kernels.cu
+
+=== PAGE 17/66 ===
+Gradient of Criterion Operator
+17
+Smoothed one-hot ground truth
+Softmax output
+α: smoothing parameter, 0< α < 1
+V: vocabulary size, length of p, q
+Gradient of Softmax
+When i  is equal to ground truth token index k:
+Otherwise 
+Therefore 
+p=(1−α)y+α V⋅1
+q=Softmax(h)
+ℒ=−∑i pilog(qi)
+g=q−p=>
+
+=== PAGE 18/66 ===
+Fused Criterion Operator
+18
+q
+x
+ℒ
+ℒ=−∑i pilog(qi)
+p
+Forward
+Softmax
+Log & 
+Inner  
+Prod
+Fusion
+Smoothed 
+One Hot 
+(Constant)
+ ∇x
+q
+ p+
+Backward
+∇x=q−pWith some calculations: element-wise operator
+
+=== PAGE 19/66 ===
+Layer-Batched Cross Attention
+19
+Batch×
+Encoder
+x
+Decoder Layer
+Decoder Layer
+Decoder Layer
+×
+WL
+ W2
+×
+W1
+×
+…
+…
+Original
+Encoder
+x
+Decoder Layer
+Decoder Layer
+Decoder Layer
+×
+ …
+[W1,…,WL]
+Split
+ 
+… 
+y1
+yL
+LightSeq2
+One Big 
+GEMM
+
+=== PAGE 20/66 ===
+Technique 2: Reduce synchronization
+20
+
+=== PAGE 21/66 ===
+Rewrite Reduction: LayerNorm Forward
+21
+σ(x)
+μ(x)
+Mean
+x
+Var
+σ(x)= 1 N∑i (xi−μ(x)i) 2
+x
+μ(x2)
+x
+μ(x)
+Mean 
+Square
+ Mean
+σ(x)
+σ(x)= μ(x2)−μ(x)2
+Rewrite
+Two thread 
+synchronizati
+One thread 
+synchronization 
+storage: FP16
+Calculation: FP32
+yi=wi
+xi−μ(x)
+σ(x) +biLayerNorm:                          rescales input for stability
+Mean
+Standard dev
+
+=== PAGE 22/66 ===
+Rewrite Reduction: LayerNorm Backward
+22
+α=[xi−μ(x)]μ(x)−σ(x) mσ(x)3
+∇xi=wi∇yi σ(x)+α⋅∑j wj∇yj+β⋅∑j wj∇yjxj
+where
+β=μ(x)−xi
+mσ(x)3
+x
+w
+Inner 
+Prod
+∇y
+Inner 
+Prod
+∑wj∇yj
+ ∑wjxj∇yj
+σ(x)
+μ(x)
+Element 
+-wise OP 
+∇x
+One thread 
+synchronization 
+You will implement LayerNorm in hw3!
+Before:
+Rearrange:
+
+=== PAGE 23/66 ===
+Z
+x*
+Max 
+x
+Add & 
+SumExp 
+y
+Exp & 
+Divide 
+yi=exi
+∑exj
+Rewrite Reduction: Softmax Forward
+23
+Two thread 
+synchronizations
+Z=∑i exi−x*
+{headskeys
+queries
+Softmax
+row-wise normalization
+Two reduce:
+Costly!
+
+=== PAGE 24/66 ===
+Rewrite Reduction: Softmax Forward
+24
+Two thread 
+synchronizations
+Z=∑i exi−x*
+Parameters (e.g. # of blocks, warps per block) 
+are shape dependent for maximal speedup
+{headskeys
+queries
+Softmax
+row-wise normalization
+Z
+x*
+Max 
+x
+Add & 
+SumExp 
+y
+Exp & 
+Divide 
+yi=exi
+∑exj
+… …
+Row1 Row2
+column≤32 …
+Threads 1 … 320 31 1 … 00 31
+And Other Shapes …
+You will implement Softmax in HW3!
+Threads
+…
+Row1 Row2
+32<column≤64 …
+320 311 320 311 0 3110 311
+
+=== PAGE 25/66 ===
+Code Example: Softmax Forward
+25
+Parameters tuning by using templates
+https://github.com/bytedance/lightseq/blob/master/lightseq/csrc/kernels/cuda/softmax_kernels.cu
+
+=== PAGE 26/66 ===
+Code Example: Softmax Forward
+26
+Parameters tuning by using templates
+Then call with parameters in launch
+https://github.com/bytedance/lightseq/blob/master/lightseq/csrc/kernels/cuda/softmax_kernels.cu
+
+=== PAGE 27/66 ===
+Technique 3: Mixed-precision Calculation
+•Modern GPU supports half-precision (FP16) or FP8 (on H100)
+•Beneﬁts: 
+•lower memory for storing model and data ==> enlarge batch size
+•transfer data at a higher rate (with same bandwith) between GPU main 
+memory and SMs
+•more FLOPs for FP16 (up to 8x more) compared to FP32.
+27
+
+=== PAGE 28/66 ===
+Use low-precision for all data?
+•Forward / Backward could use FP16 or FP8
+•Gradient update in Optimizer (or trainer) needs FP32
+•Nvidia APEX library provides automatic mixed-precision calculation for many 
+NN layers
+•but still miss ﬁne-grained memory optimization with mixed-precision for 
+LLM.
+28
+
+=== PAGE 29/66 ===
+16
+32→
+copy
+16
+32←
+copy
+g′ 
+1 g′ 2 g′ 3
+p′ 
+1 p′ 2 p′ 3
+Model Trainer
+backward
+& forward 
+(FP16)
+g1 g2 g3
+Gradients (FP16)
+p1 p2 p3
+Parameters (FP16)
+Update
+(FP32)
+Original
+Model
+backward
+& forward 
+(FP16)
+link
+workspace
+g1 g2 g3
+Gradients (FP16)
+FP16
+update
+link
+workspace
+p1 p2 p3
+Parameters (FP16)
+Trainer
+LightSeq2
+Calculation Precision: FP32
+Storage Precision: FP16
+Accelerated Mixed-Precision Update
+29
+Continuous space. Only one kernel launch
+Dotted lines: 
+no actual memory storage
+
+=== PAGE 30/66 ===
+∇out
+∇Y=∇Dropout(∇out)
+∇Z=∇Y𝖳Wout
+∇Y=Reshape(∇Z)
+∇S=∇YV𝖳,∇V=S𝖳∇Y
+∇Y
+∇in
+∇Q
+∇Q
+∇K
+∇K
+∇S
+∇S
+∇S
+∇˜K
+∇˜Q
+∇˜Q
+∇˜V
+∇˜V
+∇V
+ ∇˜K
+∇S=∇Dropout(∇S)
+∇S=∇Softmax(∇S)
+∇K=Q𝖳∇S,∇Q=∇S𝖳K
+∇˜Q,∇˜K,∇˜V=Reshape(∇Q,∇K,∇V)
+∇Y=∇˜Q𝖳WQ+∇˜K𝖳WK+∇˜V𝖳WV
+∇in=∇LayerNorm(∇Y)+∇out
+∇in
+Technique 4: Memory Reuse 
+GPU Memory Management for Self Attention Backward
+30
+B:batchsize
+L:sequencelength
+H:hiddenunits
+B×L×H
+∇Y
+ ∇out
+∇Y ∇Z
+ B×L×H,∇out:notusedagain,reuseitsmemory
+∇Z
+∇Y
+∇Y ∇V ∇S
+ attentions:B×L2×H
+}Bottleneck
+BLH max{BL2N,3BLH}BLHBLH
+Least 
+Memory 
+Allocation
+B×L×H,reusememoryfor∇Y
+
+=== PAGE 31/66 ===
+Machine Translation Training: 1.4-3.5x Speedup
+31
+DataSet WMT14 English-German Machine Translation
+Model Transformer: 24 encoder layers + 24 decoder layers
+Hardware 1 Worker with 8x A100
+Baseline FairSeq (PyTorch) + Apex (optimized operators)
+Encoder
+ Decoder
+You and me are like the devil and holy water.
+Number of people serving as mentors
+For the Player who Refuses to be Played
+Du und ich, wir sind wie der Teufel und das Weihwasser.
+Die Anzahl von Personen, die als Mentoren dienen
+Für den Spieler, der sich weigert ausgespielt zu werden.
+Batched Samples
+ as trainer % 
+Experiment with different batch sizes
+Transformer Model
+
+=== PAGE 32/66 ===
+Machine Translation Training: 1.4-3.5x Speedup
+32
+V100: 1.4-2.8x
+A100: 1.5-3.5x
+A100 is more eﬃcient in GEMM
+Model Size                   Speedup
+
+=== PAGE 33/66 ===
+33
+Visualization of Training on GPU
+Fairseq: 457ms
+LightSeq: 214ms
+encoder fw
+ decoder fw
+ decoder bw
+encoder bw
+ optimize
+output projection
+
+=== PAGE 34/66 ===
+Training Speedup Breakdown
+34
+Time cost for each training stages
+Operator Speedup
+LayerNorm 4x
+Softmax 2.5-3.4x
+Dropout 1.1-2.5x
+Trainer 2.3x
+Operator Speedup
+Task: WMT14 Engish German Machine Translation 
+(same for rest pages)
+Fairseq Lightseq2
+
+=== PAGE 35/66 ===
+Scalability: 1.12-1.41x Speedup
+35
+Speedup on 1 to 5 workers, 
+each has 8x A100
+Speedup of Models with 
+different layers
+
+=== PAGE 36/66 ===
+Training Memory Cost: 6G less
+36
+Transformer Base Transformer Large
+
+=== PAGE 37/66 ===
+GPT2 Training: 1.6-1.9x Speedup
+37
+DataSet WikiText
+Model GPT2
+Hardware1 Worker with 8x V100/A100
+Baseline Hugging Face (PyTorch) 
+GPT2 Large trained on A100, 
+1.6-1.9x Speedup
+GPT2 Large trained on V100, 
+1.7-1.8x Speedup
+Wouldyoupleasecome
+youpleasecome here
+Decoder
+
+=== PAGE 38/66 ===
+Paraphrase Identification: 1.28-1.44x Speedup
+38
+DataSet Microsoft Research Paraphrase Corpus
+Model BERT
+Hardware 1 Worker with 8x V100
+Baseline Hugging Face (PyTorch) 
+DeepSpeed (Kernel Fusion)
+Encoder
+DifferentEquivalent
+For those who got surgery alone, 
+median survival was 41 months.
+Those who only had surgery 
+lived an average of 46 months.
+1.28x
+}}1.44x
+Library Criterion Embedding Trainer
+✘ ✘ ✘
+✔ ✔ ✔
+2
+LightSeq2 vs DeepSpeed Major Differences
+
+=== PAGE 39/66 ===
+Image Classification: Vision Transformer (ViT)
+39
+Vision Transformer for Image classiﬁcation from google AI blog
+
+=== PAGE 40/66 ===
+Image Classification: 1.2-1.7x Speedup
+40
+DataSet CIFAR-10
+Model Vision Transformer (ViT)
+Hardware 1 Worker with 8x V100
+Baseline Hugging Face (PyTorch)
+Encoder
+Bird CarBallBuilding
+Patches
+Vit Base Vit Large
+Batch Size (#Patches)               Speedup
+
+=== PAGE 41/66 ===
+Summary for Accelerating Transformer Training
+41
+Eﬃcient Parameter Update
+ Memory Management
+High performance Kernels 
+for Forward and Backward
+∇x
+ ∇y
+Dropout
+g
+p
+ fp32+
+∇z
+∇y
+ ×
+Layer 
+Norm
+∇x
+Reuse Memory
+Kernel Fusion: merge kernels other than matmul
+Algebraic Transformation: reduce sync
+Mix-precision calculation (use half precision whenever possible)
+Memory reuse (dependent on architecture)
+key 
+techniques
+
+=== PAGE 42/66 ===
+Fast Inference for Transformer
+NAACL 2021
+LightSeq: A High Performance Inference Library for Transformers 
+Xiaohui Wang, Ying Xiong, Yang Wei, Mingxuan Wang, Lei Li
+TurboTransformers: An Efﬁcient GPU Serving System For 
+Transformer Models 
+Jiarui Fang, Yang Yu, Chengduo Zhao, Jie Zhou PPoPP 2021
+
+=== PAGE 43/66 ===
+Inference: Beam Search
+argmax_y P(Y|X)
+1.start with empty S
+2.at each step, keep k best partial sequences
+3.expand them with one more forward generation
+4.collect new partial results and keep top-k
+43
+
+=== PAGE 44/66 ===
+Code Example
+# 1.compute next token log probability
+log_token_prob = tf.nn.log_softmax(logit) # [batch_size, beam_size, 
+vocab_size]
+log_seq_prob += log_token_prob # [batch_size, beam_size, 
+vocab_size]
+log_seq_prob = tf.reshape(log_seq_prob, [-1, beam_size * 
+vocab_size])
+# 2. compute the top k sequence probability for each batch 
+sequence
+topk_log_probs, topk_indices = tf.nn.top_k(log_seq_prob, k=K)
+# 3. refresh the cache (decoder key and values) based on beam id
+refresh_cache(cache, topk_indices)
+44
+
+=== PAGE 45/66 ===
+Hierarchical Auto Regressive Search (HARS) for decoding
+•Two calculations are needed in one step of beam search:
+•Compute the conditional probability of each token in vocab using Softmax
+•Select the top- beams by sequential probability.
+•need sorting k*V elements!
+•Key Idea for acceleration: HARS for decoding
+•retrieve and re-rank to reduce complexity
+k
+45
+
+=== PAGE 46/66 ===
+HARS - Retrieve step
+•Divide logits into  groups.
+•Calculate the maximum of group , denoted as 
+, marked red
+•Calculate the minimum of  in each beam, 
+denoted as rough top-th logit .
+•Select logits larger than  and write them into 
+GPU memory.
+k
+i
+mi
+mi
+k ℛ
+ℛ
+46
+
+=== PAGE 47/66 ===
+HARS - Re-rank step
+•Re-rank (sorting) on candidate logits
+47
+
+=== PAGE 48/66 ===
+HARS Decoding Example
+•Original logits, with Beam size = 2 and Vocab size = 8.
+48
+2
+1
+4
+3
+2
+7
+4
+4
+3
+1
+5
+5
+1
+8
+2
+6
+
+=== PAGE 49/66 ===
+HARS Decoding Example
+•For each beam, divide the eight logits into two groups.
+49
+2
+1
+4
+3
+2
+7
+4
+4
+3
+1
+5
+5
+1
+8
+2
+6
+
+=== PAGE 50/66 ===
+HARS Decoding Example
+•Calculate the maximum of each group.
+50
+2
+1
+4
+3
+2
+7
+4
+4
+3
+1
+5
+5
+1
+8
+2
+6
+
+=== PAGE 51/66 ===
+HARS Decoding Example
+•For each beam, calculate the minimum of each group’s maximum.
+51
+2
+1
+4
+3
+2
+7
+4
+4
+3
+1
+5
+5
+1
+8
+2
+6
+
+=== PAGE 52/66 ===
+HARS Decoding Example
+•For each beam, select logits larger than the minimum in previous step.
+52
+2
+1
+4
+3
+2
+7
+4
+4
+3
+1
+5
+5
+1
+8
+2
+6
+
+=== PAGE 53/66 ===
+HARS Decoding Example
+•For each beam, select logits larger than the minimum in previous step.
+53
+4
+7
+4 5
+8
+
+=== PAGE 54/66 ===
+HARS Decoding Example
+•Re-rank only on ﬁve logits
+54
+44578
+
+=== PAGE 55/66 ===
+Details in GPU Inference Implementation
+•share tensor memory across layers
+•mixed precision computation, mostly using FP16 for computation
+•Using float4 and half2 to increase bandwidth
+•No need to keep intermediate results and gradients during infernece, similar to 
+with torch.no_grad()
+55
+
+=== PAGE 56/66 ===
+Python API
+C++ Operator
+CUDA Kernel
+LightSeq2 Kernel
+LightSeq Software Architecture
+56
+Softmax FW
+ Softmax BW
+ Dropout BW
+ …
+ cuBLAS
+ CUB
+Encoder
+ Decoder
+ Softmax
+Embedding
+ Trainer
+ …
+Python API
+Encoder
+ Decoder
+ Softmax
+Embedding
+ Trainer
+ …
+LightSeq Model Zoo
+Transformer
+ BERT
+ ViT
+GPT2
+ …
+Model Translator
+…
+Internal APIs
+3rd Party
+Public APIs
+
+=== PAGE 57/66 ===
+API Example: HuggingFace BERT
+57
+from lightseq.training import LSTransformerEncoderLayer 
+config = LSTransformerEncoderLayer.get_config( 
+            model="bert-base", 
+            max_batch_tokens=4096, 
+            max_seq_len=512, 
+            fp16=True, 
+            local_rank=0) 
+ls_layer = LSTransformerEncoderLayer(config) 
+# replace the 1st Hugging Face layer with LightSeq2 
+bert_model.layer[0] = ls_layer
+Step 1: import LightSeq
+Step 2: Conﬁg and deﬁne 
+your model/layer
+Step 3: Replace 
+HuggingFace Layer
+
+=== PAGE 58/66 ===
+58
+LightSeq + Fairseq Integration
+lightseq-train DATA_SET \ 
+    --task translation \ 
+    --arch ls_transformer_wmt_en_de_big_t2t \ 
+    --optimizer ls_adam \ 
+    --criterion ls_label_smoothed_cross_entropy \ 
+    --OTHER_PARAMS
+•LightSeq can be seamlessly used with Fairseq 
+•Training: lightseq-train，using prefix ls_
+
+=== PAGE 59/66 ===
+59
+LightSeq + Fairseq Integration
+•LightSeq accelerated Transformer embedding / encoder / decoder、Adam 
+and cross entropy for Fairseq 
+•LightSeq is compatible with Fairseq cache and reorder 
+•LightSeq is compatible with Apex and DeepSpeed together with Fairseq。
+deepspeed ds_fairseq.py DATA_SET \ 
+    —-user-dir fs_modules \ 
+    --deepspeed_config deepspeed_config.json \ 
+    --task translation \ 
+    --arch ls_transformer_wmt_en_de_big_t2t \ 
+    --optimizer ls_adam \ 
+    --criterion ls_label_smoothed_cross_entropy \ 
+    --OTHER_PARAMS
+
+=== PAGE 60/66 ===
+GPU Occupation
+•LightSeq greatly reduces the proportion of kernels other than GEMM.
+60
+
+=== PAGE 61/66 ===
+Machine Translation Inference: 14x speedup
+•LightSeq outperforms others in most cases, especially in large batch size.
+61
+
+=== PAGE 62/66 ===
+GPT2 Inference: 6x speedup
+•LightSeq outperforms others in most cases
+62
+
+=== PAGE 63/66 ===
+Summary
+63
+We optimize the training process from 3 aspects
+Eﬃcient Parameter Update
+via mixed precision
+Memory Management
+High performance Kernels 
+for Forward and Backward
+via Fusion & Algebra trick
+∇x
+ ∇y
+Dropout
+g
+p
+ fp32+
+∇z
+∇y
+ ×
+Layer 
+Norm
+∇x
+Reuse Memory
+Operators that can be reused in Other Networks:
+Dropout, LayerNorm, Softmax, Cross Entropy
+hierachical auto-regressive  
+search for large vocabulary
+converting sorting to parallel 
+operations (max, ﬁlter, re-rank)
+Accelerating decoding
+
+=== PAGE 64/66 ===
+Other Approaches for Acceleration
+64
+Alternative Model 
+Structures: Linformer, 
+Reformer
+Training Strategy: 
+Shallow to Deep, 
+Layer Dropout
+Eﬃcient Computation: 
+LAMB, Quantization, 
+Hardware Optimization
+
+=== PAGE 65/66 ===
+65
+code is available at 
+https://github.com/bytedance/lightseq
+
+=== PAGE 66/66 ===
+Reading for Next
+•PyTorch Distributed: Experiences on Accelerating Data Parallel Training
+•PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel
+66

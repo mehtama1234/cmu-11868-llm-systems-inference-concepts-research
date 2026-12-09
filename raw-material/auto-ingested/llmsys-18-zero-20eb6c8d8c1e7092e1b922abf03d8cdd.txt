@@ -1,0 +1,1192 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-18-zero-20eb6c8d8c1e7092e1b922abf03d8cdd.pdf
+
+=== PAGE 1/76 ===
+11868 LLM Systems
+Memory Optimization in 
+Distributed Training
+Lei Li
+
+=== PAGE 2/76 ===
+• Memory Consumption for LLM training
+• Partitioning and reducing the memory for data parallel 
+training
+o Partition optimizer states
+o Partition gradients
+o Partition parameters
+• Other memory optimizations
+2
+Outline
+
+=== PAGE 3/76 ===
+3
+Distributed Data Parallel Training
+Data
+worker worker worker worker
+local grad local grad local grad local grad
+partition
+1
+2
+ 2
+ 2
+ 2
+4
+ AllReduce (compute average grad)
+param update param update param update param update
+4
+ 4
+3
+4
+ 4
+
+=== PAGE 4/76 ===
+Model Parallel Training
+4
+Model Parallel: memory usage and computation of a model 
+is distributed across multiple workers.
+Distributed layer-wise computation Distributed tensor computation
+F0
+F1
+F2
+F3
+B0
+B1
+B2
+B3
+loss
+device 3, layer 3
+device 2, layer 2
+device 1, layer 1
+device 0, layer 0
+grad update
+
+=== PAGE 5/76 ===
+Comparing Data and Model Parallelism
+Pros Cons
+Model Parallelism Good memory efficiency Poor compute 
+/communication 
+efficiency
+(5% of peak perf in 
+training 40B model with 
+Megatron)
+Data parallelism Good 
+compute/communication 
+efficiency
+Poor memory efficiency 
+(Every device has one 
+copy of model)
+5
+
+=== PAGE 6/76 ===
+Each GPU needs to store (20N + act)
+• Model parameters (N * 2 bytes)
+• Forward activation for each layer (d 
+* len * b * n_layer)
+• Backward gradients (N * 2 bytes)
+• Optimizer state (for Adam) N * 4 * 4
+o parameters, gradients, momentum, 
+variance
+Memory Consumption in DDP (Mixed Precision)
+Adam Optimizer
+𝑚𝑡+1 = 𝛽1𝑚𝑡 − (1 − 𝛽1)𝛻ℓ(𝑥𝑡)
+𝑣𝑡+1 = 𝛽2𝑣𝑡 + (1 − 𝛽2)(𝛻ℓ(𝑥𝑡))2
+ෝ𝑚𝑡+1 = 𝑚𝑡+1 1 − 𝛽1 𝑡+1
+ො𝑣𝑡+1 = 𝑣𝑡+1 1 − 𝛽2 𝑡+1
+𝑥𝑡+1 = 𝑥𝑡 − 𝜂 ො𝑣𝑡+1 + 𝜖 ෝ𝑚𝑡+1
+
+=== PAGE 7/76 ===
+GPU0 GPU1
+Transformer Layers
+ Transformer layers
+Data1
+Example: two data partitions on two GPUs
+• 16 layer Transformer Model
+7
+DDP Memory Consumption
+Data0
+
+=== PAGE 8/76 ===
+• Each cell represents GPU memory used by the 
+corresponding transformer layer
+8
+DDP Memory Consumption
+GPU0 GPU1
+Transformer Layers Transformer layers
+Data1Data0
+
+=== PAGE 9/76 ===
+FP16 ParamFP16 Param
+• Each cell represents GPU memory used by the 
+corresponding transformer layer
+• FP16 parameters, FP16 Gradients, FP32 Optimizer States 
+(Gradients, Variance, Momentum, Parameters) 9
+DDP Memory Consumption
+GPU0 GPU1
+Data1Data0
+Transformer Layers Transformer layers
+
+=== PAGE 10/76 ===
+FP16 Parameters
+FP16 Gradient
+FP16 Parameters
+FP16 Gradient
+10
+DDP Memory Consumption
+GPU0 GPU1
+Transformer Layers Transformer layers
+Data1Data0
+• Each cell represents GPU memory used by the 
+corresponding transformer layer
+• FP16 parameters, FP16 Gradients, FP32 Optimizer States 
+(Gradients, Variance, Momentum, Parameters)
+
+=== PAGE 11/76 ===
+FP16 Parameters 
+FP16 Gradient
+FP32 Gradient
+FP32 Variance
+FP32 Momentum 
+FP32 Parameters
+FP16 Parameters
+FP16 Gradient
+FP32 Variance 
+FP32 Momentum 
+FP32 Parameters
+FP32 Gradient
+11
+DDP Memory Consumption
+GPU0 GPU1
+Transformer Layers Transformer layers
+Data1Data0
+• Each cell represents GPU memory used by the 
+corresponding transformer layer
+• FP16 parameters, FP16 Gradients, FP32 Optimizer States 
+(Gradients, Variance, Momentum, Parameters)
+
+=== PAGE 12/76 ===
+DDP Memory Usage
+LLaMA-3 8B
+• Parameters: 16GB
+• Gradients: 16GB
+• Optimizer states: 128GB
+• Total: 160GB
+12
+GPT-3 175B
+• Parameters: 350GB
+• Gradients: 350GB
+• Optimizer states: 2800GB
+• Total: 3500GB
+
+=== PAGE 13/76 ===
+Other Memory Usages in DDP
+• Temporary Buffers: 
+o Storing intermediate results. Operations such as gradient all-
+reduce, or gradient norm computation tend to fuse all the 
+gradients into a single flattened buffer before applying the 
+operation in an effort to improve throughput.
+• Memory Fragmentation: 
+o In extreme cases can be 30%.
+13
+
+=== PAGE 14/76 ===
+Goal: Reduce Memory Usage 
+in DDP ➔ Training Extremely 
+Large Models 
+14
+
+=== PAGE 15/76 ===
+• Memory Consumption for LLM training
+• Partitioning and reducing the memory for data parallel 
+training
+o Partition optimizer states
+o Partition gradients
+o Partition parameters
+• Other memory optimization
+15
+Outline
+
+=== PAGE 16/76 ===
+• ZeRO: Partition Optimizer States, Gradients, Parameters
+• Reducing Activation Memory
+o Activation Checkpoint, Compression
+• CPU Offload
+o Requires CPU-GPU-CPU transfer, which can take 50% time
+• Memory Efficient Optimizer
+o Maintaining coarser-grained statistics of model parameters and 
+gradients 16
+Common Approaches to Reduce Memory
+
+=== PAGE 17/76 ===
+• Key idea: 
+o Eliminating data redundancy in DDP by partitioning the optimizer 
+states (zero-1), gradients (zero-2), parameters (zero-3)
+• Widely used for large language model training.
+o 7B model memory: 120GB ➔ 30GB (with 4GPUs) 
+• Implemented in Deepspeed.
+17
+ZeRO - Zero Redundancy Optimizer 
+Rajbhandari et al. ZeRO: memory optimizations toward training trillion parameter models. SC 2020.
+
+=== PAGE 18/76 ===
+Data0
+Transformer stack
+Activations
+Transformer stack
+Activations
+Data1
+GPU0 GPU1
+ZeRO Stage 1: Partitioning Optimizer States 
+18
+K GPUs (=2 in example)
+
+=== PAGE 19/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• Partition the optimizer states to K parts, each GPU process 
+one partition
+• forward pass to produce activations and loss (by fp16 
+parameters) 19
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 20/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• forward pass to produce activations and loss (by fp16 
+parameters)
+20
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 21/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• forward pass to produce activations and loss (by fp16 
+parameters)
+21
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 22/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• forward pass to produce activations and loss (by fp16 
+parameters)
+22
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 23/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• forward pass to produce activations and loss (by fp16 
+parameters)
+23
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 24/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1FP16 Parameters FP16 Parameters
+• forward pass to produce activations and loss (by fp16 
+parameters)
+24
+ZeRO Stage 1: Partitioning Optimizer States 
+K GPUs (=2 in example)
+
+=== PAGE 25/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+• forward pass to produce activations and loss (by fp16 
+parameters)
+25
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 26/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• forward pass to produce activations and loss (by fp16 
+parameters)
+26
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 27/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• backward from loss to calculate fp16 local gradients
+27
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Gradient FP16 Gradient
+K GPUs (=2 in example)
+
+=== PAGE 28/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+28
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Gradient FP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 29/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+29
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Gradient FP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 30/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+30
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Gradient FP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 31/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+31
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 GradientFP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 32/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+32
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 Gradient FP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 33/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+33
+ZeRO Stage 1: Partitioning Optimizer States 
+FP16 GradientFP16 Gradient
+• backward from loss to calculate fp16 local gradients
+K GPUs (=2 in example)
+
+=== PAGE 34/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• gradient gathering from another GPU and average gradient 
+calculation ➔ global gradient
+• ncclReduceScatter
+34
+ZeRO Stage 1: Partitioning Optimizer States 
+K GPUs (=2 in example)
+
+=== PAGE 35/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+35
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Gradient FP32 Gradient
+K GPUs (=2 in example)
+• gradient gathering from another GPU and average gradient 
+calculation ➔ FP32 global gradient
+• ncclReduceScatter
+
+=== PAGE 36/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• fp32 variance update
+36
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Variance FP32 Variance
+K GPUs (=2 in example)
+
+=== PAGE 37/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• fp32 momentum update
+37
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Momentum FP32 Momentum 
+K GPUs (=2 in example)
+
+=== PAGE 38/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• fp32 parameters update
+38
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Parameters FP32 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 39/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• copy fp32 parameters to fp16 parameters
+39
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Parameters FP32 Parameters
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 40/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• fp16 parameters ready
+40
+ZeRO Stage 1: Partitioning Optimizer States 
+FP32 Parameters FP32 Parameters
+FP16 Parameters FP16 Parameters
+K GPUs (=2 in example)
+
+=== PAGE 41/76 ===
+GPU0
+Data0
+Transformer stack
+Activations
+GPU1
+Transformer stack
+Activations
+Data1
+Loss Loss
+• AllGather the fp16 weights to complete the iteration
+• ncclAllGather
+41
+ZeRO Stage 1: Partitioning Optimizer States 
+K GPUs (=2 in example)
+
+=== PAGE 42/76 ===
+• Key idea:
+o Each GPU compute all parameter gradients for its data partition
+o but only stores one partition of gradients instead of all gradients.
+o Passing the gradients out of its responsibility to the GPU 
+responsible for those gradients.
+• Memory for gradients reduced by K times. (K=# of GPUs)
+42
+ZeRO Stage 2: Partition Gradients
+
+=== PAGE 43/76 ===
+• In backward pass, GPU 0,1,2 hold temporary buffers for the 
+gradients that GPU 3 is responsible for (M3)
+43
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 44/76 ===
+ZeRO Stage 2: Partition Gradients
+44
+• GPU 0,1,2 pass the M3 gradients to GPU 3 (ncclReduce)
+K GPUs (=4 in example)
+
+=== PAGE 45/76 ===
+ZeRO Stage 2: Partition Gradients
+45
+Then GPU0, GPU1, GPU2 delete M3 gradients, GPU 3 
+keeps M3 gradients.
+K GPUs (=4 in example)
+
+=== PAGE 46/76 ===
+• Continue backward pass: GPU 0,1,3 hold temporary buffers 
+for the gradients that GPU 2 is responsible for (M2)
+46
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 47/76 ===
+• GPU 0,1,3 pass the M2 gradients to GPU2 (ncclReduce)
+47
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 48/76 ===
+• Then GPU0,1,3 delete M2 gradients, GPU 2 will keep M2 
+gradients.
+48
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 49/76 ===
+• Continue backward pass for M1 gradients
+49
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 50/76 ===
+• Continue backward pass for M0 gradients
+50
+ZeRO Stage 2: Partition Gradients
+K GPUs (=4 in example)
+
+=== PAGE 51/76 ===
+ZeRO Stage 3: Partition Parameters
+51
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+GPU1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+GPU2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Partition parameters to K parts
+
+=== PAGE 52/76 ===
+ZeRO Stage 3: Partition Parameters
+52
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+GPU1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+GPU2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Partition parameters to K parts
+During forward, GPU0 send first params to other GPUs(ncclBroadcast)
+
+=== PAGE 53/76 ===
+ZeRO Stage 3: Partition Parameters
+53
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+GPU1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+GPU2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Partition parameters to K parts
+During forward, GPU0 send first params to other GPUs(ncclBroadcast)
+compute forward for first part layers
+
+=== PAGE 54/76 ===
+ZeRO Stage 3: Partition Parameters
+54
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+GPU1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+GPU2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+GPU1,2,3 delete first part parameters, GPU0 still keep first part params
+
+=== PAGE 55/76 ===
+ZeRO Stage 3: Partition Parameters
+55
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+GPU2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Continue forward for next part, GPU1 send its params to other GPUs 
+(ncclBroadcast), compute forward for second part layers
+GPU1
+
+=== PAGE 56/76 ===
+ZeRO Stage 3: Partition Parameters
+56
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Continue forward for next part, GPU2 send its params to other GPUs 
+(ncclBroadcast), compute forward for 3rd part layers
+GPU2
+GPU1
+
+=== PAGE 57/76 ===
+ZeRO Stage 3: Partition Parameters
+57
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Continue forward for next part, GPU3 send its params to other GPUs 
+(ncclBroadcast), compute forward for 4th part layers
+GPU2
+GPU1
+
+=== PAGE 58/76 ===
+ZeRO Stage 3: Partition Parameters
+58
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+During backward, compute backward for 4th part layers
+Reduce grads to GPU3 (same as ZeRO stage 2)
+GPU2
+GPU1
+
+=== PAGE 59/76 ===
+ZeRO Stage 3: Partition Parameters
+59
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+GPU0,1,2 delete 4th part parameters and gradients
+GPU2
+GPU1
+
+=== PAGE 60/76 ===
+ZeRO Stage 3: Partition Parameters
+60
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Continue backward, GPU2 broadcast its parameters to GPU0, 1, 3
+All GPUs perform backward to calculate local gradients for part 3
+GPU2
+GPU1
+
+=== PAGE 61/76 ===
+ZeRO Stage 3: Partition Parameters
+61
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+GPU0, 1, 3 sends its gradients for part 3 to GPU2 (the same as ZeRO stage 2)
+GPU2
+GPU1
+
+=== PAGE 62/76 ===
+ZeRO Stage 3: Partition Parameters
+62
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+GPU0, 1, 3 deletes its parameters and gradients for part 3
+GPU2
+GPU1
+
+=== PAGE 63/76 ===
+ZeRO Stage 3: Partition Parameters
+63
+K GPUs (=4 in example)
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data0
+GPU0
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data1
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data2
+Transformer layers
+Activations Loss
+FP16 Params
+FP16 Grads
+Data3
+GPU3
+Continue backward for part 2, part 1
+GPU2
+GPU1
+
+=== PAGE 64/76 ===
+• LLM with N parameters, Optimizer needs M bytes for each 
+parameter (e.g. M=8, 12 or 16)
+• Original memory: 4N + M*N
+• ZeRO-1: 4N + M*N / K
+• ZeRO-2: 2N + (2+M) * N / K
+• ZeRO-3: (4+M)*N / K
+• But, at the cost of additional parameter transfer 64
+Memory Consumption for ZeRO in DDP
+
+=== PAGE 65/76 ===
+• Zero stage 1 and 2 (optimizer state and gradient) doesn’t  
+introduce additional communication, while enabling up to 8x 
+memory reduction
+• Zero stage 3 (parameter) communication
+o 2x broadcast during forward/backward, plus Reduce in Zero2. 
+Total 3x communication overhead.
+o Baseline needs ScatterReduce + AllGather
+65
+ZeRO Communication Cost
+
+=== PAGE 66/76 ===
+• Memory Consumption for LLM training
+• Partitioning and reducing the memory for data parallel 
+training
+o Partition optimizer states
+o Partition gradients
+o Partition parameters
+• Other memory optimization
+66
+Outline
+
+=== PAGE 67/76 ===
+• Partitioned Activation Checkpointing 
+o Tensor Parallelism by design requires a replication of the 
+activations
+o Split every activation to different devices. Gather them when 
+needed.
+67
+ZeRO: Reduce Memory for Activations
+
+=== PAGE 68/76 ===
+• Constant Size Buffers (similar to Bucketing in pytorch ddp)
+o Buffer is used in doing all-reduce to improve bandwidth.
+o Modern implementations fuses all the parameters into a single 
+buffer.
+o ZeRO uses constant size buffers to be more efficient for a large 
+model.
+68
+ZeRO: Buffers
+
+=== PAGE 69/76 ===
+• Memory Defragmentation
+o Long-lived memory (Model parameters, Optimizer state): Store 
+together
+o Short-lived memory (Discarded activations)
+• We can further improve by memory reuse as in LightSeq.
+69
+ZeRO: Memory Defragmentation
+
+=== PAGE 70/76 ===
+• Applying block-wise quantization technique to parameters 
+during forward (broadcast params). FP16 ➔ INT 8. 
+o zeropoint quantization
+• Apply quantization during backward ReduceScatter, 
+FP16➔ INT8 or INT4
+• better partition parameters: maintain a full set of parameters 
+on each node  
+70
+Reduce Communication in ZeRO DDP
+Wang et al. ZeRO++: Extremely Efficient Collective Communication for Giant Model Training. ICLR 2024.
+
+=== PAGE 71/76 ===
+• Theoretical: On a 32GB V100 clusters (Up to 1024 V100), 
+• Enable the training of a model with 1 Trillion (1000B) 
+parameters using 1024 V100.
+• There is no limit to the number of GPUs. (So probably more)
+71
+Memory Benchmarking of ZeRO
+Per-device memory consumption of different optimizations
+
+=== PAGE 72/76 ===
+• Train a 17B model (Turing-NLG. The largest as of 2020.1) 
+and has SOTA perplexity in Webtext-103.
+• Train a 100B model on 400 GPUs, achieving high 
+throughput over baseline (~10x, 30% of the theoretical 
+peak).
+72
+Training Performance of ZeRO
+
+=== PAGE 73/76 ===
+73
+Combining ZeRO with Pipeline Parallelism 
+and Tensor Parallelism (3D Parallelism)
+
+=== PAGE 74/76 ===
+74
+Combining ZeRO with Pipeline Parallelism 
+and Tensor Parallelism (3D Parallelism)
+
+=== PAGE 75/76 ===
+• ZeRO : reducing memory footprint in distributed training
+o ➔ enables training significantly larger models
+• Key idea: partition optimizer states, gradients, and parameters. 
+• Pros: 
+o Lower memory usages significantly.
+o Scalable, flexible, easy-to-use.
+• Cons:
+o Some stages introduce extra communication overhead, depending on 
+infrastructure (PCI-E / NVLink)
+75
+Summary
+
+=== PAGE 76/76 ===
+• https://github.com/llmsystem/llmsys_code_examples/blob/m
+ain/deepspeed_example/DeepSpeed-Example.ipynb 
+76
+Code Example

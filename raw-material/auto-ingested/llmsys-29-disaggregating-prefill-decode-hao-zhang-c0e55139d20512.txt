@@ -1,0 +1,694 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-29-disaggregating_prefill_decode_hao_zhang-c0e55139d20512a2348783423397cc7f.pdf
+
+=== PAGE 1/68 ===
+Disaggregating prefill and decode for 
+goodput-optimized LLM serving
+Speaker: Hao Zhang (UCSD)
+
+=== PAGE 2/68 ===
+Agenda
+● LLM Serving 
+● Continuous Batching
+● Disaggregated prefill and decode
+● DistServe/Dynamo: Key Design and Implementations
+● Systems and Models based on Disaggregation
+2
+
+=== PAGE 3/68 ===
+The era of Large Language Models (LLMs)
+LLMChatting
+BizOps Content creation Dev tools
+Programming
+Served by GPUs
+3
+
+=== PAGE 4/68 ===
+LLM System Today Optimize Throughput
+
+=== PAGE 5/68 ===
+5
+Inference process of LLMs
+Layer 1
+Layer N
+Artificial
+the
+the
+future
+Layer 1
+Layer N
+Layer 1
+Layer N
+future
+of
+Intelligence isInput
+Output
+…
+…
+…
+Repeat until the sequence
+● Reaches its pre-defined maximum length (e.g., 2048 tokens)
+● Generates certain tokens (e.g., “<|end of sequence|>”)
+
+=== PAGE 6/68 ===
+Generative LLM Inference: Autoregressive Decoding
+● Pre-filling phase (0-th iteration):
+○ Process all input tokens at once
+● Decoding phase (all other iterations):
+○ Process a single token generated from previous iteration
+● Key-value cache:
+○ Save attention keys and values for the following iterations to 
+avoid recomputation
+○ Woosuk Kwon has covered in the previous lecture ☺
+
+=== PAGE 7/68 ===
+Serving vs. Inference
+Serving: many requests, online traffic, 
+emphasize cost-per-query.
+Inference: fewer request, low, 
+offline traffic,
+Emphsize latency 
+largeb b→1
+
+=== PAGE 8/68 ===
+Challenge: How to efficiently serve many users requests 
+While minimizing the $ cost
+(= max throughput)
+(= min #GPU used)
+(= max GPU utilization)
+One of the Key Problem in LLM Serving
+ largeb
+
+=== PAGE 9/68 ===
+Review: A Typical LLM’s Architecture
+9
+
+=== PAGE 10/68 ===
+Review: LLM Inference Compute Characteristics 
+10
+• Compute:
+• Prefill: attention and large GEMM (mostly same with training)
+• Decode: s = 1, GEMM degenerates to GEMV
+• Memory
+• New: KV cache
+• Communication
+• mostly same with training
+Q: howbatch size b changes the picture?
+
+=== PAGE 11/68 ===
+Review: LLM Inference Compute Characteristics 
+11
+• Compute:
+• Prefill: attention and large GEMM (mostly same with training)
+• Decode: s = 1, GEMM degenerates to GEMV
+• Memory
+• New: KV cache
+• Communication
+• mostly same with training
+Ourfocus: 
+howbatch size b changes the picture?
+
+=== PAGE 12/68 ===
+Potential Bottleneck in Serving
+12
+• Compute:
+• Prefill:
+• Different prompts have different length: how to batch?
+• Decode
+• Different prompts have different, unknown #generated tokens
+• Memory
+• New: KV cache size grows with b
+• Solution: paged attention
+largeb
+
+=== PAGE 13/68 ===
+Agenda
+● LLM Serving 
+● Continuous Batching
+● Disaggregated prefill and decode
+● DistServe/Dynamo: Key Design and Implementations
+● Systems and Models based on Disaggregation
+13
+
+=== PAGE 14/68 ===
+LLM Decoding Timeline
+14
+
+=== PAGE 15/68 ===
+Batching Requests to Improve GPU Performance
+Issues with static batching:
+● Requests may complete at different iterations
+● Idle GPU cycles
+● New requests cannot start immediately
+15
+
+=== PAGE 16/68 ===
+Continuous Batching
+Benefits:
+● Higher GPU utilization
+● New requests can start immediately
+16Orca: A Distributed Serving System for Transformer-Based Generative Models. OSDI’22
+
+=== PAGE 17/68 ===
+Continuous Batching Step-by-Step
+● Receives two new requests R1 and R2
+17
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+R1: optimizing ML 
+systems
+R2: LLM serving is
+Maximum serving batch 
+size = 3
+
+=== PAGE 18/68 ===
+Continuous Batching Step-by-Step
+● Iteration 1: decode R1 and R2
+18
+R1: optimizing ML 
+systems
+R2: LLM serving is
+Iteration 1
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+
+=== PAGE 19/68 ===
+Continuous Batching Step-by-Step
+● Iteration 1: decode R1 and R2
+19
+R1: optimizing ML 
+systems
+R2: LLM serving is
+Iteration 1
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+Q: Howto batchthese?
+
+=== PAGE 20/68 ===
+Continuous Batching Step-by-Step
+● Receive a new request R3; finish decoding R1 and R2
+20
+R1: optimizing ML 
+systems requires
+R2: LLM serving is 
+critical.
+Iteration 1
+R3: A man
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+
+=== PAGE 21/68 ===
+Continuous Batching Step-by-Step
+● Receive a new request R3; finish decoding R1 and R2
+21
+R1: optimizing ML 
+systems requires
+R2: LLM serving is 
+critical.
+Iteration 1
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+Q: Howto batchthese?
+
+=== PAGE 22/68 ===
+Traditional Batching
+● Receive a new request R3; finish decoding R1 and R2
+22
+R2: LLM serving is 
+critical. <EOS>
+Iteration 2
+R3: A man
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+R1: optimizing ML 
+systems requires ML
+R4: A dog is
+R5: How are
+
+=== PAGE 23/68 ===
+Continuous Batching
+● Iteration 2: decode R1, R2, R3; receive R4, R5; R2 completes 
+23
+R1: optimizing ML 
+systems requires ML
+R2: LLM serving is 
+critical. <EOS>
+Iteration 2
+R3: A man
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3R4: A dog is
+R5: How are
+
+=== PAGE 24/68 ===
+Continuous Batching
+● Iteration 2: decode R1, R2, R3; receive R4, R5; R2 completes 
+24
+R1: optimizing ML 
+systems requires ML
+R2: LLM serving is 
+critical. <EOS>
+Iteration 2
+R3: A man
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+Q: Howto batchthese?
+
+=== PAGE 25/68 ===
+Traditional vs. Continuous Batching
+● Iteration 2: decode R1, R2, R3; receive R4, R5; R2 completes 
+25
+R1: optimizing ML 
+systems requires ML
+R2: LLM serving is 
+critical. <EOS>
+Iteration 2
+R3: A man
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3R4: A dog is
+R5: How are
+R2: LLM serving is 
+critical. <EOS>
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+R1: optimizing ML 
+systems requires ML
+R3: A man
+
+=== PAGE 26/68 ===
+Continuous Batching
+● Iteration 2: decode R1, R2, R3; receive R4, R5; R2 completes 
+26
+R1: optimizing ML 
+systems requires ML
+R2: LLM serving is 
+critical. <EOS>
+Iteration 2
+R3: A man
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3R4: A dog is
+R5: How are
+
+=== PAGE 27/68 ===
+Continuous Batching Step-by-Step
+● Iteration 3: decode R1, R3, R4
+27
+Iteration 3
+Request Pool
+(CPU)
+Execution Engine
+(GPU)
+Maximum serving batch 
+size = 3
+R1: optimizing ML 
+systems requires ML
+R3: A man is
+R4: A dog is
+R5: How are
+
+=== PAGE 28/68 ===
+28
+Summary: Continuous Batching
+● Handle early-finished and late-arrived requests more efficiently
+● Improve GPU utilization
+● Continuous Batching can improve the throughput by 10x compared to static
+batching
+
+=== PAGE 29/68 ===
+Agenda
+● LLM Serving
+● Continuous Batching
+● Disaggregated prefill and decode
+● DistServe/Dynamo: Key Design and Implementations
+● Systems and Models based on Disaggregation
+29
+
+=== PAGE 30/68 ===
+LLM System Today Optimize Throughput
+
+=== PAGE 31/68 ===
+Motivation: Applications have Diverse SLO
+TTFT TPOT
+Time to first token Time per output token
+Init ial response t ime Average time bet ween two subsequent  generated tokens
+Human reading speed (P99 latency = 250ms)
+Data output generation (P99 latency = 35ms)
+Fast initial response
+User can tolerate longer initial response
+Summarization
+Chatbot
+
+=== PAGE 32/68 ===
+High Throughput ≠ High Goodput
+= completed request / time
+Throughput = 10 rps
+…
+High Throughput
+System
+
+=== PAGE 33/68 ===
+High Throughput ≠ High Goodput
+= completed request / time
+Throughput = 10 rps
+= completed request within SLO / time
+Goodput  = 3 rps
+under SLO 
+criteria
+can have
+Low Goodput!
+High Throughput
+System
+…
+
+=== PAGE 34/68 ===
+High Throughput ≠ High Goodput
+= completed request / time
+Throughput = 10 rps
+= completed request within SLO / time
+Goodput  = 3 rps
+under SLO 
+criteria
+can have
+Low Goodput!
+High Throughput
+System
+…High Throughput can 
+still have Low Goodput
+⇒ Poor UX
+
+=== PAGE 35/68 ===
+Recall: Continuous Batching
+
+=== PAGE 36/68 ===
+Prefill and Decode have Distinct Characteristics
+Prefill
+Decode
+Compute-bound
+Memory-bound
+One prefill saturates compute.
+Must batch a lot of requests together to saturate compute
+
+=== PAGE 37/68 ===
+wasted time 
+R1
+R2
+R2 arrivesRequest
+arrival
+Separate prefill / decode
+R1 and R2 in separate GPUs
+time
+No Interference
+R1
+R2
+time
+R2 arrivesRequest
+arrival
+Time wasted for decode
+Time wasted for prefill
+Continuous Batching
+Batch R1 and R2 together in 1 GPU
+Continuous Batching Cause Interference
+
+=== PAGE 38/68 ===
+R1
+R2
+time
+R2 arrivesRequest
+arrival
+Time wasted for decode
+Time wasted for prefill
+R1
+R2
+timeRequest
+arrival R2 R3 R4
+R3
+R4
+wasted time 
+Continuous Batching
+Batch R1 and R2 together in 1 GPU
+Continuous Batching
+Batch R1~R4 together in 1 GPU
+Continuous Batching Cause Interference
+
+=== PAGE 39/68 ===
+Higher cost 
+x1
+add more GPU
+x4
+Colocation → Overprovision Resource to meet SLO
+Poor UX 
+ Good UX 
+lower cost
+
+=== PAGE 40/68 ===
+Colocation → Coupled Parallelism
+TTFT tight, TPOT loose
+Prefill
+Decode
+PP TP DP
+Prefill and Decode have 
+different preferences
+
+=== PAGE 41/68 ===
+Coupled Parallelism Strategy
+Summary: Problems caused by Colocation
+Continuous Batching Cause 
+Interference
+
+=== PAGE 42/68 ===
+Summary: Problems caused by Colocation
+Continuous Batching Cause 
+Interference
+Is there a better way to achieve 
+better
+Goodput per GPU?
+Coupled Parallelism Strategy
+
+=== PAGE 43/68 ===
+Solution: Disaggregating Prefill and Decode
+
+=== PAGE 44/68 ===
+Opportunity: Disaggregating Prefill and Decoding
+● Prefill-Decoding interference is immediately eliminated
+● Naturally divide the SLO satisfaction problem into two optimizations:
+▪ Prefill instance optimizes for TTFT.
+▪ Decoding instance optimizes for TPOT.
+▪ Choose the most suitable parallelism and resource allocation for each phase.
+44
+
+=== PAGE 45/68 ===
+Colocate
+1 GPU for both Prefill and Decode
+Disaggregation achieves better goodput
+
+=== PAGE 46/68 ===
+Colocate Disaggregate (2P1D)
+2 GPU for Prefill + 1 GPU for Decode1 GPU for both Prefill and Decode
+Disaggregation achieves better goodput
+goodput
+
+=== PAGE 47/68 ===
+Colocate Disaggregate (2P1D)
+2 GPU for Prefill + 1 GPU for Decode1 GPU for both Prefill and Decode
+Simple Disaggregation
+achieves 2x goodput 
+(per GPU)
+Disaggregation achieves better goodput
+goodput
+
+=== PAGE 48/68 ===
+Challenges of Disaggregation
+● Communication overhead for KV-Cache transmission
+● The optimization target — per-GPU goodput, is difficult to optimize: 
+○ The workload pattern 
+○ SLO requirements 
+○ Parallelism strategies 
+○ Resource allocation 
+○ Network bandwidth 
+48
+
+=== PAGE 49/68 ===
+Agenda
+● LLM Serving
+● Continuous Batching
+● Disaggregated prefill and decode
+● DistServe: Key Design and Implementations
+● Systems and Models based on Disaggregation
+49
+
+=== PAGE 50/68 ===
+Core Problems
+P1 - Placement: Solve X, Y given workload requirement that maximizes GPU goodput
+P2 - Communication: Minimize the communication of KV Cache between XP and YD
+50
+XPYD
+
+=== PAGE 51/68 ===
+DistServe Design Overview
+Definition of Placement: 
+1. parallelism strategy for prefill/decoding instance 
+2. the number of each instance to deploy
+3. how to place them onto the physical cluster
+Featured algorithms:
+1. Placement for High Node-Affinity Cluster 
+2. Placement for Low Node-Affinity Cluster 
+3. Online Scheduling Optimization
+51
+
+=== PAGE 52/68 ===
+Placement for High Bandwidth Cluster
+Assumption: 
+● Nodes are connected with high bandwidth network, e.g., InfiniBand. 
+Observation: 
+● We can optimize prefill and decoding instances separately. 
+Algorithm Sketch: 
+● Use simulation to measure the goodput for a specific parallelism config.
+● Obtain the optimal parallelism config for each phase.
+● Use replication to match the overall traffic.
+52
+
+=== PAGE 53/68 ===
+Placement for Low Bandwidth Cluster
+Assumption: 
+● GPUs inside one node are connected with NVLINK. 
+Observation: 
+● KV-Cache transmission only happens between the same layer
+Algorithm Sketch: 
+● Similar to the previous one but constraint the same stage of prefill/decoding 
+instances to be on the same node.
+53
+
+=== PAGE 54/68 ===
+Example Placement
+54
+
+=== PAGE 55/68 ===
+How Expensive is Communication of KV Caches?
+● Assume: 175B Model, A100 GPUs
+● If using PCIe, latency of KV Cache transfer < time of a decode step.
+● NVLink + DistServe algorithm will do better
+55
+
+=== PAGE 56/68 ===
+Achieves 2.0x - 4.48x
+compared to vanilla vLLM
+● Chatbot: 2.0 - 3.4x
+● Code Completion: 3.2x
+● Summarization: 4.5x
+Evaluation
+DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving
+Yinmin Zhong, Shengyu Liu, Junda Chen, Jianbo Hu, Yibo Zhu, Xuanzhe Liu, Xin Jin, Hao Zhang
+
+=== PAGE 57/68 ===
+Continuous batching vs. disaggregation
+● It seems we are going back and forth
+● Actually no:
+○ Continuous batching: improve GPU utilization hence throughput
+○ Disaggregation: to address goodput -- throughput s.t. SLOs
+● Also, key insights of CB carries to disaggregation
+○ Batch attentions and MLPs differently
+○ Exit finished request and pick up new request asap
+
+=== PAGE 58/68 ===
+Disaggregation Fun History
+● 2023 end: Published and open sourced at UCSD (Hao’s lab), with a concurrent work from
+Microsoft (not open source)
+● 2024: OSS integration is slower compared to CB/paged attention as no significant gain
+was observed
+● 2024: Yet, silently become the chosen architecture replacing continuous batching at large
+scale in large cooperates (e.g., Bytedance, Google)
+● 2025: Deepseek-v3 uses prefill-decode disaggregation combined with different
+parallelisms for prefill and decoding instances.
+58
+
+=== PAGE 59/68 ===
+Disaggregation Fun History
+● 2025: Nvidia GTC Keynote
+59
+
+=== PAGE 60/68 ===
+DistServe Architecture
+60
+
+=== PAGE 61/68 ===
+Key Components (Delta from vLLM)
+61
+
+=== PAGE 62/68 ===
+Key Function: Decode Instances Migrate KV Caches
+62
+On Optimizing the Communication of Model Parallelism. MLSYS’23
+
+=== PAGE 63/68 ===
+Agenda
+● LLM Serving
+● Continuous Batching
+● Disaggregated prefill and decode
+● DistServe/Dynamo: Key Design and Implementations
+● Systems and Models based on Disaggregation
+63
+
+=== PAGE 64/68 ===
+A Few New Models/Systems Build on DistServe
+● LMCache/Cachegen
+● DeepSeek-v3 Serving
+● Nvidia Dynamo
+64
+
+=== PAGE 65/68 ===
+LMCache/
+65
+KV
+Storage
+network transfer
+w/ compression KV Storage KV cache can also be lossily stored and retrieved
+
+=== PAGE 66/68 ===
+DeepSeek-V3: Disaggregation with Specialized Parallelisms
+4 TP/SP + 8 DP
+32EP in MoE
+redundant experts
+4 TP/SP + DP80
+EP320
+
+=== PAGE 67/68 ===
+Nvidia Dynamo: Nvidia’s Implementation
+
+=== PAGE 68/68 ===
+Conclusion
+● From continuous batching to disaggregation
+● From Throughput to Goodput
+● Disaggregation is effective to optimize goodput!
+● Disaggregation achieves 2.0x - 4.48x

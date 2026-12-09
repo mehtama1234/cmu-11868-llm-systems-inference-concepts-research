@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-09T16:11:06+00:00",
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "source_type": "course",
+  "drive_subfolder": "cmu-11868-llm-systems-inference-concepts-research",
+  "files_scanned": 35,
+  "new_files": 35,
+  "changed_files": 0,
+  "unchanged_files": 0,
+  "existing_mml_packets": 0,
+  "cluster_count": 1,
+  "wave_size": 4,
+  "waves": [
+    {
+      "wave": 1,
+      "clusters": [
+        "raw-material"
+      ]
+    }
+  ],
+  "clusters": [
+    {
+      "cluster": "raw-material",
+      "file_count": 35,
+      "new_or_changed": 35,
+      "total_kb": 1039.2,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "raw-material/auto-ingested/146.txt",
+        "raw-material/auto-ingested/1910-02054.txt",
+        "raw-material/auto-ingested/2201-05596.txt",
+        "raw-material/auto-ingested/2205-14135.txt",
+        "raw-material/auto-ingested/llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70.txt"
+      ],
+      "all_files": [
+        "raw-material/auto-ingested/146.txt",
+        "raw-material/auto-ingested/1910-02054.txt",
+        "raw-material/auto-ingested/2201-05596.txt",
+        "raw-material/auto-ingested/2205-14135.txt",
+        "raw-material/auto-ingested/llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70.txt",
+        "raw-material/auto-ingested/llmsys-02-gpu-programming-c64a0141b96a1f384db7f6717ed8e039.txt",
+        "raw-material/auto-ingested/llmsys-03-gpu-programming2-b82b6ffdf554494747d00ce7ac606c3b.txt",
+        "raw-material/auto-ingested/llmsys-04-gpu-acceleration-48ffa5768ba62c54138f0a71ca2b68b8.txt",
+        "raw-material/auto-ingested/llmsys-05-dlframework-fa0770d636572de3f7b48ccae0ba8848.txt",
+        "raw-material/auto-ingested/llmsys-06-transformer-14bd7575a2f6c8bac60522354c11d691.txt",
+        "raw-material/auto-ingested/llmsys-07-llms-acf5db9438a8d9a86f86d29d9c563c00.txt",
+        "raw-material/auto-ingested/llmsys-08-tokenization-594dd043d7a87d8dcc91b7e7585a0e34.txt",
+        "raw-material/auto-ingested/llmsys-09-decoding-cac2cd9402765ff5e6c24f7baffd321c.txt",
+        "raw-material/auto-ingested/llmsys-10-transformer-acc-5ba466406bf7296f86cd244ad0405867.txt",
+        "raw-material/auto-ingested/llmsys-12-introduction-to-jax-xla-tpu-f0450caf9e7e6707c009f7f779.txt",
+        "raw-material/auto-ingested/llmsys-13-pallas-splash-attention-srinath-mandalapu-b0bc7990950b.txt",
+        "raw-material/auto-ingested/llmsys-14-distributed-training-b27c3d1dc185e680c6f5cc924e9ec9d7.txt",
+        "raw-material/auto-ingested/llmsys-15-ddp-165dbe3873fac21eb8b339e64bcfee28.txt",
+        "raw-material/auto-ingested/llmsys-16-model-parallel-83b41612547620ee0e172caa1ee448ed.txt",
+        "raw-material/auto-ingested/llmsys-17-moe-3aa3125f9ccdd4bb7109ef077fbe9260.txt",
+        "raw-material/auto-ingested/llmsys-18-zero-20eb6c8d8c1e7092e1b922abf03d8cdd.txt",
+        "raw-material/auto-ingested/llmsys-19-quantization-da7a2abad092c802b03672ce1cc7bee9.txt",
+        "raw-material/auto-ingested/llmsys-20-quantization2-ba573d7e5d82e68027bbd3a92c3cd819.txt",
+        "raw-material/auto-ingested/llmsys-21-flashattention-tridao2026-4-50476379a6127697ae7fbf974a.txt",
+        "raw-material/auto-ingested/llmsys-22-llm-serving-scheduler-radixattention-dfa87a45150925256.txt",
+        "raw-material/auto-ingested/llmsys-23-peft-791e97c5520e2ea7491153b45a923ac7.txt",
+        "raw-material/auto-ingested/llmsys-24-vllm-woosuk-kwon-b6a0750bb310949461ba5a635a1126eb.txt",
+        "raw-material/auto-ingested/llmsys-26-dynamo-vikram-mailthody-0ddbeb69382d5c168b6d4636a82185.txt",
+        "raw-material/auto-ingested/llmsys-27-lmcache-junchenjiang-c21828fe582270cb5e08b4a21a002956.txt",
+        "raw-material/auto-ingested/llmsys-28-mooncake-ktransformer-1243bfbecbb0c3610bf95eac030acb2a.txt",
+        "raw-material/auto-ingested/llmsys-29-disaggregating-prefill-decode-hao-zhang-c0e55139d20512.txt",
+        "raw-material/auto-ingested/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.txt",
+        "raw-material/auto-ingested/osdi16-abadi.txt",
+        "raw-material/auto-ingested/osdi22-yu.txt",
+        "raw-material/auto-ingested/p3005-li.txt"
+      ]
+    }
+  ]
+}

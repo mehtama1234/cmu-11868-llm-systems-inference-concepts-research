@@ -1,0 +1,392 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-02-gpu-programming-c64a0141b96a1f384db7f6717ed8e039.pdf
+
+=== PAGE 1/36 ===
+GPU Programming
+Lei Li
+
+=== PAGE 2/36 ===
+P 𝑥1..𝑇 = ෑ
+t=1
+T
+P(xt+1|x1..t)
+Recap: (Autoregressive) Language Model
+2
+bridges
+corn
+0.6
+0.02 
+𝑃(𝑥𝑡|𝑥<𝑡)
+Decoder
+[BOS]      Pgh      is          a          city        of
+Pgh          is       a         city        of
+
+=== PAGE 3/36 ===
+3
+Recap: Scaling of LLMs 
+(the need for system optimization)
+Transformer
+GPT1
+GPT2
+GPT3 Gopher
+PALM
+GPT4
+LLaMA3.1
+DeepSeek-v3
+Qwen3
+Kimi K2
+0
+0
+1
+10
+100
+1,000
+10,000
+2016 2017 2018 2019 2020 2021 2022 2023 2024 2025
+size(B)
+
+=== PAGE 4/36 ===
+• Programming model
+o relies on good abstraction
+• Latency/Throughput
+o Data movement
+o Computation vs memory
+• Reliability
+• Security
+4
+Recap: Important Topics in LLM systems
+
+=== PAGE 5/36 ===
+• Neural Network Layer and low-level operators
+• Components of A GPU Server
+• GPU Architecture
+• Program Execution on GPU
+5
+Outline
+
+=== PAGE 6/36 ===
+Classifying the sentiment of online movie reviews. (Positive, 
+negative, neutral)
+6
+Text Classification
+Spider-Man is an almost-perfect extension of the 
+experience of reading comic-book adventures.
+It was a boring! It was a waste of a movie to even be 
+made. It should have been called a family reunion.
+
+=== PAGE 7/36 ===
+• Neural network layers
+o Embedding (lookup table)
+o Linear 
+o Relu
+o Average pooling
+o Softmax
+7
+A Simple Feedforward Neural Network
+Linear
+Relu
+Linear
+Softmax
+Embedding
+“It is a good movie”
+Avg
+
+=== PAGE 8/36 ===
+• Matrix multiplication
+• Element-wise ops (add, scale, relu)
+• Reduce ops (sum, avg)
+• Efficient computation requires GPUs 
+8
+Low-level Computing Operators
+Linear
+Relu
+Linear
+Softmax
+Embedding
+“It is a good movie”
+Avg
+
+=== PAGE 9/36 ===
+• Neural Network Layer and low-level operators
+• Components of A GPU Server
+• GPU Architecture
+• Program Execution on GPU
+9
+Outline
+
+=== PAGE 10/36 ===
+A Modern Computing Server
+10
+A Sample Config (my lab)
+• CX4860s-EK9 4U server
+• 2x AMD EPYC 9354 CPU
+• 16x 64GB DDR5 mem
+• 4x Intel D7 P5520 
+15.36TB Gen4 NVMe 
+SSD
+• 8x Nvidia A6000 48GB
+• 4x 2slot NVLink
+
+=== PAGE 11/36 ===
+Communication
+11
+GPU-to-GPU
+• NVLink 112.5 GB/s
+• PCIe Gen4 32 GB/s 
+(16 lanes x 2 GB/s per 
+lane)
+
+=== PAGE 12/36 ===
+Modern Computing Server Architecture
+12
+Why is it relevant? 
+Considering moving gradients from one GPU to another 
+(in data parallel)
+
+=== PAGE 13/36 ===
+Computing Devices
+13
+CPU
+ GPU
+Intel Xeon 
+8593Q
+64cores
+128threads
+2.2GHz
+320MB L3
+AMD EPYC 9754
+128cores
+256threads
+2.25GHz
+256MB L3
+FPGA
+Nvidia A6000
+10,752 cores
+48GB
+38.7 TFLOPS
+More powerful than the #1 
+supercomputer in 2001
+
+=== PAGE 14/36 ===
+• Neural Network Layer and low-level operators
+• Components of A GPU Server
+• GPU Architecture
+• Program Execution on GPU
+14
+Outline
+
+=== PAGE 15/36 ===
+Architecture Blackwell Hopper Ampere
+GPU Name NVIDIA B200 NVIDIA H100 NVIDIA A100
+FP64 37 teraFLOPS 34 teraFLOPS 9.7 teraFLOPS
+FP64 Tensor Core 37 teraFLOPS 67 teraFLOPS 19.5 teraFLOPS
+FP32 75 teraFLOPS 67 teraFLOPS 19.5 teraFLOPS
+FP32 Tensor Core 2.2 petaFLOPS 989 teraFLOPS 312 teraFLOPS
+FP16/BF16 Tensor Core 4.5 petaFLOPS 1979 teraFLOPS 624 teraFLOPS
+INT8 Tensor Core 9 petaOPs 3958 teraOPs 1248 teraOPs
+FP8 Tensor Core 9 petaFLOPS 3958 teraFLOPS -
+FP4 Tensor Core 18 petaFLOPS - -
+GPU Memory 192GB HBM3e 80GB HBM3 80GB HBM2e
+Memory Bandwidth Up to 7.7TB/s 3.2TB/s 2TB/s 15
+GPU Lineup
+
+=== PAGE 16/36 ===
+GPU Architecture
+16
+Nvidia RTX A6000
+(GA102)
+84 SMs 
+(Streaming 
+Multiprocessors)
+12 memory 
+controller (32bit 
+ea.) total 384bit.
+6MB L2 cache.
+
+=== PAGE 17/36 ===
+H100 Architecture
+17
+132/114 SMs, 80G HBM3
+
+=== PAGE 18/36 ===
+4 partitions per SM, each with 32 
+cores ➔ 32 threads each
+128 cores per SM
+64KB register per partition (fastest 
+to access)
+128KB shared L1 cache per SM
+128 FP32 operations in one cycle
+18
+Streaming Multiprocessor
+
+=== PAGE 19/36 ===
+4 partitions per SM, each with 32 
+cores ➔ 32 threads each
+128 cores per SM
+64KB register per partition (fastest 
+to access)
+256KB shared L1 cache per SM
+19
+H100 SM
+
+=== PAGE 20/36 ===
+20
+New in H100, FP8 operations
+
+=== PAGE 21/36 ===
+CPU (AMD EPYC 9754) GPU (A6000)
+num. threads 256 10752
+clock 2.25 GHz 1.8 GHz
+compute 576 GFlops 38.7 TFlops
+Power 360W 300W
+21
+CPU vs. GPU
+
+=== PAGE 22/36 ===
+• Neural Network Layer and low-level operators
+• Components of A GPU Server
+• GPU Architecture
+• Program Execution on GPU
+22
+Outline
+
+=== PAGE 23/36 ===
+• CPU – host
+o Run normal program (C++)
+• GPU – device
+o Run cuda kernel code 
+• CUDA: one part runs on CPU, one part runs on GPU
+• Needs to move data between system memory and GPU 
+memory
+23
+GPU Programming Model
+
+=== PAGE 24/36 ===
+• Single Instruction Multiple 
+Threads
+• Threads are grouped into 
+Thread Blocks
+• Thread Blocks are grouped 
+into Grid
+• Kernel executed as Grid of 
+Blocks of Threads
+24
+SIMT Execution on GPU
+GPU
+SM SM SM
+84
+SM SM SM
+
+=== PAGE 25/36 ===
+How instructions are executed on GPU
+25
+GPU
+SM SM SM
+SM SM SM
+Grid
+Thread 
+Block
+Thread 
+Block
+Thread 
+Block
+
+=== PAGE 26/36 ===
+• SM partition a thread block into warps
+• Warp is the unit of GPU creating, managing, scheduling and 
+executing threads
+• Each warp contains 32 threads (why 32?)
+o Start at same program address
+o Have own program counter and registers
+o Execute one common instruction at a cycle
+o Can branch and execute independently
+26
+How Kernel Threads are Executed
+
+=== PAGE 27/36 ===
+• Execution context stays on SM for lifetime of warp (Program 
+counter, Registers, Shared memory)
+• Warp-to-warp context switch is instant
+• At running time, warp scheduler 
+o Chooses warp with active threads
+o Issues instruction to warp’s threads
+• Number of warps on SM depends on mem requested and 
+available
+27
+Warp Execution on GPU
+
+=== PAGE 28/36 ===
+Grid
+Executing one Thread block on one SM
+28
+GPU
+Warp1
+Thread Block
+Warp1 Warp2
+Warp3 Warp4
+SM
+4 warps can be executed in parallel at one time on each SM
+partition1
+
+=== PAGE 29/36 ===
+CPU-GPU Data Movement
+29
+GPU
+GPU Memory
+SM SM SM
+84
+CPU
+System Memory
+PCIe
+32 GB/s
+768GB/s64~512GB/s
+
+=== PAGE 30/36 ===
+• Each kernel is a function (program) that runs on GPU
+• Program itself is serial
+• Can simultaneously run many (10k) threads at the same 
+time
+• Using thread index to compute on right portion of data
+30
+CUDA Kernel
+
+=== PAGE 31/36 ===
+Compiling CUDA Code
+31
+nvcc -o output.so --shared src.cu -Xcompiler -fPIC
+
+=== PAGE 32/36 ===
+• Neural network
+o is composed of layers, each layer defines input and output 
+vectors/embeddings
+o Each layer’s computation consists of low-level operators, which is 
+executed on a computing device (GPU, CPU, FPGA, etc)
+32
+Summary
+
+=== PAGE 33/36 ===
+• GPU is composed of 
+o streaming processing units (SMs)
+▪ each with four partitions of 32 cores
+▪ shared L1 cache 
+o memory
+o L2 cache: share with all SMs
+• Threads organized in
+o grid of thread blocks
+o each block is divided into warps running in parallel on one SM.
+33
+Summary
+
+=== PAGE 34/36 ===
+• Write GPU Programs
+34
+Next
+
+=== PAGE 35/36 ===
+https://llmsystem.github.io/llmsystemhomework/
+35
+Assignment 1
+
+=== PAGE 36/36 ===
+• Due today
+36
+Quiz 1.2 on canvas

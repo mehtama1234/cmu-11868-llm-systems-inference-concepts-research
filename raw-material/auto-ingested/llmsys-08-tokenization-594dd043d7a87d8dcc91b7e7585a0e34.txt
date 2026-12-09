@@ -1,0 +1,582 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-08-tokenization-594dd043d7a87d8dcc91b7e7585a0e34.pdf
+
+=== PAGE 1/45 ===
+Tokenization and Embedding
+Lei Li
+
+=== PAGE 2/45 ===
+• Pretraining: Mask-labeled recovery of random spans + next 
+token prediction
+• Multitask supervised fine-tuning with instruction templates
+• Relative position instead of absolute position: Rotary 
+positional embedding
+• Smooth activation: SwishGLU
+• Sparse attention patterns
+2
+Recap – Key Ideas in Modern Pre-trained 
+LLMs
+
+=== PAGE 3/45 ===
+• Subword tokenization: Byte-Pair-Encoding 
+o Code walk through
+• Information-theoretic vocabulary (VOLT)
+• Practical Considerations in LLM
+• Vocabulary sharing and impact on multilingual performance
+• Tokenizer-free model (BLT)
+3
+Outline
+
+=== PAGE 4/45 ===
+Many words don’t map to one token: indivisible.
+tokenizer
+Tokenizer – split text into basic units
+embedding table lookup
+4
+
+=== PAGE 5/45 ===
+• Word-level Tokenization
+o Break by space and punctuation.
+o English, French, German, Spanish
+o Special treatment: numbers replaced by special token [number]
+o How large is the Vocabulary? Cut-off by frequency, the rest 
+replaced by [UNK]
+Simple Tokenization – Word-level
+The  most  eager  is  Oregon  which  is  enlisting  5,000  drivers  in  the  country’s  biggest  experiment. 
+5
+
+=== PAGE 6/45 ===
+from collections import defaultdict
+def build_word_dict(file_path):
+word_dict = defaultdict(int)
+with open(file_path, 'r', encoding='utf-8') as file:
+for line in file:
+words = line.split()  # Split by spaces
+for word in words:
+word_dict[word] += 1
+return word_dict
+6
+Vocabulary – simple example
+
+=== PAGE 7/45 ===
+How many words?
+Bob’s handyman is a do-it-yourself kinda guy, isn’t he?
+What is a word?
+Clitic
+noun-noun 
+compound
+multi-word 
+expression
+contraction
+7
+
+=== PAGE 8/45 ===
+• Orthographic definition
+o strings separated by white spaces
+o spoken language: units corresponding to written word separated 
+by pause 
+o problem: Bob’s handy man is a do-it-yourself kinda guy, isn’t he?
+• What about languages that do not use white spaces?
+他昨天晚上去看了消失的她
+he yesterday night watched lost in stars
+Words
+8
+
+=== PAGE 9/45 ===
+• Easy to implement
+• Cons:
+o Out-of-vocabulary (OOV) or unknown tokens, e.g. Covid
+o Tradeoff between parameters size and unknown chances. 
+▪ Smaller vocab => fewer parameters to learn, easier to generate (deciding 
+one word from smaller dictionary), more OOV
+▪ Larger vocab => more parameters to learn, harder to generate, less OOV
+o Hard for certain languages with continuous script: Japanese, 
+Chinese, Korean, Khmer, etc. Need separate word segmentation 
+tool (can be neural networks)
+Pros and Cons of Word-level Tokenization
+9
+
+=== PAGE 10/45 ===
+• Each letter and punctuation is a token
+• Pros:
+o Very small vocabulary (except for some languages, e.g. Chinese)
+o No Out-of-Vocabulary token
+• Cons:
+o A sentence can be longer sequence
+o Tokens do not representing semantic meaning
+Character-level Tokenization
+T
+ h
+ e
+ m
+ o
+ s
+ t
+ e
+ a
+ g
+ e
+ r
+ i
+ s
+ O
+ r
+ e
+ g
+ …
+10
+
+=== PAGE 11/45 ===
+• Goal:
+o moderate size vocabulary
+o no OOV
+• Idea: 
+o represent rare words (OOV) by sequence of subwords
+• Byte Pair Encoding (BPE)
+o not necessarily semantic meaningful
+o Originally for data compression
+Subword-level Tokenization
+The  most  eager  is  Oregon  which  is  en listing  5,000  driver s  in  the  country ’s  big g est experiment. 
+Philip Gage. A New Algorithm for Data Compression, 1994
+11
+
+=== PAGE 12/45 ===
+1. Initialize vocabulary with all characters as tokens (also add 
+end-of-word symbol) and frequencies
+2. Loop until vocabulary size reaches capacity
+1) Count successive pairs of tokens in corpus
+2) Rank and select the top frequent pair
+3) Combine the pair to form a new token, add to vocabulary
+3. Output final vocabulary
+Byte Pair Encoding (BPE) for Text
+Building Vocabulary
+Rico Sennrich et al. Neural Machine Translation of Rare Words with Subword Units. 2016 12
+
+=== PAGE 13/45 ===
+1. starting from chars
+2. repeatedly, merge most frequent pairs to form new tokens
+3. until reaching a fixed size. 
+Byte-Pair-Encoding Tokenization
+cat 90
+catch 50
+rat 80
+rattle 40
+freq.raw word a
+c
+e
+h
+l
+t
+at
+a
+c
+e
+h
+l
+t
+at
+cat
+a
+c
+e
+h
+l
+t
+at
+cat
+rat
+a
+c
+e
+h
+l
+t
+at
+cat
+rat
+catc
+Neural Machine Translation of Rare Words with Subword Units. Sennrich et al. ACL 2016
+merge(
+‘a’, ’t’)
+merge
+(‘c’, ’at’)
+merge
+(‘r’, ’at’)
+merge
+(‘cat’, ’c’)
+a
+c
+e
+h
+l
+t
+13
+
+=== PAGE 14/45 ===
+• Split text by space or other delimiters 
+• Repeat
+o greedy find the longest prefix that matches a token in BPE 
+dictionary
+o split and process the remaining parts until no more text left
+14
+BPE Tokenization
+
+=== PAGE 15/45 ===
+• https://github.com/llmsystem/llmsys_code_examples/blob/m
+ain/tokenization/tokenization.ipynb
+15
+Code Example
+
+=== PAGE 16/45 ===
+• Subword tokenization: Byte-Pair-Encoding 
+o Code walk through
+• Information-theoretic vocabulary (VOLT)
+• Practical Considerations in LLM
+• Vocabulary sharing and impact on multilingual performance
+• Tokenizer-free model (BLT)
+16
+Outline
+
+=== PAGE 17/45 ===
+• Compression
+o average number of bytes per token
+𝐵𝑃𝑇 = # utf8 bytes #tokens
+o normalized sequence length
+𝑁𝑆𝐿 = #𝑡𝑜𝑘𝑒𝑛𝑠 #𝑡𝑜𝑘𝑒𝑛𝑠 𝑖𝑛 𝐿𝐿𝑎𝑀𝐴
+o normalized entropy (next)
+17
+Measuring Vocabulary
+
+=== PAGE 18/45 ===
+Find Optimal Vocabulary
+Normalized Entropy
+Which one leads to better NLG/MT performance? 
+Repeated full training and testing are required to find the optimal vocabulary!(BPE-
+Search)
+Numerous possible vocabularies at the sub-word level. 
+Size 
+Vocab 
+1k tokens
+Vocab 
+10k tokens
+Vocab 
+30k tokens
+Xu, Zhou, Gan, Zheng, Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a.
+ 18
+
+=== PAGE 19/45 ===
+• Normalized Entropy ℋ 𝑣 = − 1 𝑙𝑣 σ𝑖∈𝑣 𝑃 𝑖 log𝑃(𝑖)
+𝑙𝑣: average number of chars for v’s all tokens
+• It measures semantic-information-per-char
+o Smaller is favorable. Less ambiguity and easy to generate
+Token count
+a 200
+e 90
+c 30
+t 30
+s 90
+Token count
+a 100
+aes 90
+cat 30
+ℋ 𝑣 = 0.14ℋ 𝑣 = 1.37
+token prob.
+VOLT: Using entropy to learn vocabulary
+19
+
+=== PAGE 20/45 ===
+• Value: Normalized Entropy 
+• Cost: Size 
+• Marginal Utility of information for Vocabulary (MUV)
+o 𝑀𝑣𝑘→𝑣𝑘+𝑚 = −
+𝐻(𝑣𝑘)−𝐻(𝑣𝑘+𝑚)
+𝑚
+o Negative gradients of normalized entropy to size
+o How much value each token brings
+MUV: Utility of Information for Adding 
+Tokens
+Xu, Zhou, Gan, Zheng, Lei Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a 20
+
+=== PAGE 21/45 ===
+• Cost-effective point in MUV curve 
+o maximum MUV => best BLEU
+MUV is good indicator for MT performance 
+Xu, Zhou, Gan, Zheng, Lei Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a 21
+
+=== PAGE 22/45 ===
+• MUV and BLEU are correlated on two-thirds of tasks
+• A good coarse-grained evaluation metric
+MUV Indicates MT Performance
+MUV
+MUV
+Xu, Zhou, Gan, Zheng, Lei Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a 22
+
+=== PAGE 23/45 ===
+• Transport character occurrences to token occurrences
+• Maximizing MUV for vocabulary
+o 𝑚𝑎𝑥 − (𝐻(𝑉𝑡+1) − 𝐻(𝑉𝑡))
+• Instead, maximizing the lower bound ==> Optimal Transport
+o 𝑚𝑎𝑥
+𝑡
+(𝑚𝑎𝑥𝐻(𝑉𝑡) − 𝑚𝑎𝑥𝐻(𝑉𝑡+1))
+VOLT: Vocabulary Building via 
+Transportation
+all candidate tokens (e.g. 100k)
+Xu, Zhou, Gan, Zheng, Lei Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a 23
+
+=== PAGE 24/45 ===
+• The vocabulary with the maximum MUV
+o Maximum gap between IPC of a vocabulary (with size t) 
+and that of a smaller vocabulary (with size <t)
+o 𝑚𝑎𝑥 − (𝐻(𝑉𝑡+1) − 𝐻(𝑉𝑡))
+• Intractable, instead to maximize lower-bound
+• ==> 𝑚𝑎𝑥
+𝑡
+(𝑚𝑎𝑥𝐻(𝑉𝑡) − 𝑚𝑎𝑥𝐻(𝑉𝑡+1))
+• Finding 𝑚𝑎𝑥
+𝑣
+𝐻(𝑣) ==> Optimal Transport
+Reducing MUV Optimization to OT
+Xu, Zhou, Gan, Zheng, Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021. 24
+
+=== PAGE 25/45 ===
+• Entropy-regularized Optimal Transport
+• Sinkhorn’s algorithm (from [Sinkhorn 1967])
+VOLT: Finding the Optimal Vocabulary
+Pa,a Pa,ab Pa,bc
+Pb,a Pb,ab Pb,bc
+Pc,a Pc,ab Pc,bc
+a
+c
+Cost matrix D
+Transportation matrix 𝑃
+b
+a
+bcab
+0 ∞
+∞
+∞ ∞
+a
+c
+b
+a
+bcab
+𝑚𝑖𝑛
+𝑃∈ℝ𝑚×𝑛⟨𝐷, 𝑃⟩ − 𝐻(𝑃)
+∀𝑖 ∈ Char, σ
+𝑗∈𝑉𝑛
+𝑃𝑖,𝑗 = 𝑃
+̂
+(𝑖)
+∀𝑗 ∈ 𝑉𝑛, | σ
+𝑖∈Char
+𝑃𝑖,𝑗 − 𝑃
+̂
+(𝑗)| = 𝜖
+subject to
+ln2
+ln2
+ln2
+ln2
+TokChar
+TokChar
+Xu, Zhou, Gan, Zheng, Lei Li. Vocabulary Learning via Optimal Transport for Neural Machine Translation. ACL 2021a 25
+
+=== PAGE 26/45 ===
+• VOLT uses a greedy strategy to encode text with a 
+constructed sub-word level vocabulary similar to BPE.
+• The vocabulary includes all basic characters.
+o To encode text, it first splits sentences into character-level tokens. 
+o Then, we merge two consecutive tokens into one token if the 
+merged one is in the vocabulary solved by OT. 
+o This process keeps running until no tokens can be merged. 
+o Out-of-vocabulary tokens will be split into smaller tokens. 
+Encoding and Decoding with VOLT
+26
+
+=== PAGE 27/45 ===
+• Subword tokenization: Byte-Pair-Encoding 
+o Code walk through
+• Information-theoretic vocabulary (VOLT)
+• Practical Considerations in LLM Tokenization
+• Vocabulary sharing and impact on multilingual performance
+• Tokenizer-free model (BLT)
+27
+Outline
+
+=== PAGE 28/45 ===
+• deduplication
+• sentencepiece
+• Code (programming languages)
+• Numbers
+• multilingual
+28
+Practical Consideration in LLMs
+
+=== PAGE 29/45 ===
+• LLaMA 3 deduplicate at 
+o url level dedup
+o document level dedup using minHash
+o line level dedup using SHA-1 64 bit hash code for every 30m 
+docs
+▪ to remove boilerplate, e.g. navigation menu, cookie warning, contact info
+• Filter
+o n-gram repeats in one line
+o “dirty word” counting
+o token distribution KL divergence too different from corpus 29
+Corpus Deduplication and Filtering
+
+=== PAGE 30/45 ===
+• BBPE: byte-level BPE (universal for all languages)
+o treating language as sequence of unicode bytes
+• Wordpiece: 
+o like BPE, but instead of merge with most frequent pairs, merge a 
+and b, if p(b|a) will be maximized
+• SentencePiece:
+o Uniform way to treat space, punctuation 
+o Use the raw sentence, replacing space ‘ ’ with _ (U+2581)
+o Then split character and do BPE
+Modern Subword Tokenization
+Kudo and Richardson, SentencePiece, 2018 30
+
+=== PAGE 31/45 ===
+31
+Handling Code: Pre-tokenization
+Using regular expression to split the sequences 
+example: .append  => a single token
+Dagan et al. Getting the most out of your tokenizer for pre-training and domain adaptation. ICML 2024.
+
+=== PAGE 32/45 ===
+32
+Handling numbers: Enable math in LLM
+xVal: A Continuous Numerical Tokenization for Scientific Language Models. Golkar et al 2023.
+
+=== PAGE 33/45 ===
+• 32k (LLaMA 2) ➔ 128k tokens (LLaMA 3.1)
+o 100k from openAI’s tiktoken (from original 200k)
+o 28k allocated to multilingual
+33
+LLaMA3’s multilingual vocabulary
+https://www.icodeformybhasa.com/p/exploring-multilingual-aspects-and
+
+=== PAGE 34/45 ===
+• combining documents from multiple (176 in LLaMA3) 
+languages, about 8% of total text, then apply BPE on the 
+joint corpus
+• obtain the same amount of BPE token for each language 
+and then merge. 
+• allocating the capacity of each language by balancing the 
+average log probability (ALP)
+34
+How to construct multilingual vocabulary?
+Zheng et al. Allocating large vocabulary capacity for crosslingual language model pre-training. EMNLP 2021.
+Liang et al. XLM-V: Overcoming the Vocabulary Bottleneck in  Multilingual Masked Language Models. EMNLP2023.
+
+=== PAGE 35/45 ===
+https://belladoreai.github.io/llama-tokenizer-js/example-
+demo/build/
+https://koala.sh/tools/free-gpt-tokenizer
+35
+Demo
+
+=== PAGE 36/45 ===
+• Subword tokenization: Byte-Pair-Encoding 
+o Code walk through
+• Information-theoretic vocabulary (VOLT)
+• Practical Considerations in LLM
+• Vocabulary sharing and impact on multilingual performance
+• Tokenizer-free model (BLT)
+36
+Outline
+
+=== PAGE 37/45 ===
+37
+Vocabulary Sharing
+English: television       Spanish: televisión
+French: television Italian: television
+Dutch: televisie Portuguese: televisão
+Swedish: television Finnish: televisio
+
+=== PAGE 38/45 ===
+• Construct a small instruction-finetuning dataset using 10k 
+bilingual parallel data
+• Finetune LLaMA-7B
+• Examine the translation performance of
+o The supervision bilingual direction (bilingual)
+o All other directions (multilingual)
+38
+Embedding Finetuning for LLM
+How Vocabulary Sharing Facilitates Multilingualism in LLaMA? Yuan et al, ACL 
+2024
+
+=== PAGE 39/45 ===
+39
+Does embedding FT promote bilingual & 
+multilingual translation performance? 
+Quadrant
+Performance
+Case Languages
+Bilingual Multilingual
+Reciprocal ↑ ↑ cs, da, fr, de
+Altruistic ↓ ↑ ar, vi, zh, ko
+Stagnant ↓ ↓ Km, lo, gu, te
+Selfish ↑ ↓ hi
+How Vocabulary Sharing Facilitates Multilingualism in LLaMA? Yuan et al, ACL 2024
+
+=== PAGE 40/45 ===
+Fine-tuning 
+on bilingual 
+data does 
+not always 
+bring 
+benefits to 
+supervised 
+direction!
+40
+ar, vi, zh, ko
+How Vocabulary Sharing Facilitates Multilingualism in LLaMA? Yuan et al, ACL 
+2024
+
+=== PAGE 41/45 ===
+• Byte-BPE (BBPE) produces longer byte level token 
+sequence than the number of characters
+• 饕 [tāo] (gluttonous) ➔ three tokens [227, 234, 260]
+• Implication for improvement:
+o shortening: remove the common prefix 227
+41
+Stagnant Quadrant – Over-tokenization
+How Vocabulary Sharing Facilitates Multilingualism in LLaMA? Yuan et al, ACL 2024
+
+=== PAGE 42/45 ===
+42
+Stagnant Quadrant: expanding vocab
+shortening 
+0
+5
+10
+15
+20
+en→km en→lo en→gu en→te
+Full Tuning Extend Vocab Shorten
+How Vocabulary Sharing Facilitates Multilingualism in LLaMA? Yuan et al, ACL 2024
+
+=== PAGE 43/45 ===
+43
+Tokenizer-free Model – Byte Latent 
+Transformer
+Pagnoni et al. Byte Latent Transformer: Patches Scale Better Than Tokens. 2024.
+
+=== PAGE 44/45 ===
+• Subword tokenization: Byte-Pair-Encoding
+o iteratively merging most frequent pairs of tokens
+• Information-theoretic vocabulary (VOLT)
+o solving entropy constrained optimal transport problem
+• Pre-tokenization through regex
+• Number treatment
+• Vocab sharing impact multilingual performance
+o how to solve languages in stagnant quad 44
+Summary
+
+=== PAGE 45/45 ===
+on canvas.
+45
+Quiz 5.1

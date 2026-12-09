@@ -1,0 +1,690 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-09-decoding-cac2cd9402765ff5e6c24f7baffd321c.pdf
+
+=== PAGE 1/54 ===
+Decoding
+Sampling, Beam Search and 
+Speculative Decoding
+Lei Li
+1
+
+=== PAGE 2/54 ===
+• Subword tokenization: Byte-Pair-Encoding
+o iteratively merging most frequent pairs of tokens
+• Information-theoretic vocabulary (VOLT)
+o solving entropy constrained optimal transport problem
+• Pre-tokenization through regex
+• Number treatment
+• Vocab sharing impact multilingual performance
+o how to solve languages in stagnant quad 2
+Recap about Tokenization
+
+=== PAGE 3/54 ===
+• Sequence Decoding overview
+• Beam search algorithm
+• Accelerating Generation: Speculative Decoding
+• Further Improvement: EAGLE speculative decoding
+3
+Outline
+
+=== PAGE 4/54 ===
+argmax
+𝑦
+𝑃(𝑦|x) = 𝑓𝜃(𝑥, 𝑦)
+• naive solution: exhaustive search over all sequences
+o too expensive O(𝑉𝑁)
+• Greedy (max) decoding
+• Sampling
+• Beam search
+o (approximate) dynamic programming 4
+Sequence Decoding
+
+=== PAGE 5/54 ===
+5Input: A long time ago in a galaxy
+Feed Forward Network
+Multihead Attention (masked)
+Token Embedding + Pos Embedding
+Feed Forward Network
+Multihead Attention (masked)
+Linear
+logits
+Softmax
+Greedy Decoding
+choose next token 
+with highest prob.
+[EOS]?
+yes
+output
+no
+
+=== PAGE 6/54 ===
+• For every next token, pick the one that maximizes the 
+probability
+max 𝑝 𝑥𝑡 𝑥1…𝑡−1
+• equivalent to maximizing logits, no need to normalize
+6
+Max Decoding
+
+=== PAGE 7/54 ===
+• Instead of argmaxy𝑃(𝑦|𝑥) = 𝑓𝜃(𝑥, 𝑦)
+• Generate samples of translation Y from the distribution 
+P(Y|X)
+• Q: how to generate samples from a discrete distribution?
+Sampling
+7
+
+=== PAGE 8/54 ===
+• sample n values x’s from k categories, with prob. p1, p2, … 
+pk
+• Direct sampling: 𝑂(𝑛𝑘)
+• Binary Search: 𝑂 𝑘 + 𝑛log𝑘
+• Alias sampling: 𝑂(𝑘log𝑘 + 𝑛)
+probs = torch.softmax(logits, dim=-1) 
+next_token = torch.multinomial(probs, num_samples=1)
+8
+Discrete Sampling
+
+=== PAGE 9/54 ===
+• sampling from Categorical(Softmax ℎ ) is equivalent to 
+arg max 𝑥
+𝑧~Uniform 0,1
+𝑥 = ℎ − log − log 𝑧
+• Theory: x follows Gumbel distribution, and argmax x follows 
+Categorical(
+exp ℎ𝑖
+σ𝑗=1 𝑘 ℎ𝑗 )
+9
+Fast Sampling with Gumbel Max Trick
+https: //timvieira.github.io/blog/post/2014/ 08/01/gumbel-max-trick-and-weightedreservoir-sampling/
+Stochastic Beams and Where to Find Them: The Gumbel-Top-k Trick for Sampling Sequences Without Replacement. Kool et al. ICML 2019
+
+=== PAGE 10/54 ===
+10
+class GumbelSampler:
+def __init__(self, batch_size, vocab_size, device):
+self.batch_size = batch_size
+self.vocab_size = vocab_size
+# Pre-compute noise
+self.noise = self._prepare_gumbel_noise(device)
+def _prepare_gumbel_noise(self, device):
+# Generate noise tensor once
+uniform_noise = torch.rand(self.batch_size, 
+self.vocab_size, device=device)
+return -torch.log(-torch.log(uniform_noise))
+def sample(self, logits):
+# Direct sampling without softmax
+return torch.argmax(logits + self.noise, dim=-1)
+
+=== PAGE 11/54 ===
+• Sequence Decoding overview
+• Beam search algorithm
+• Accelerating Generation: Speculative Decoding
+• Further Improvement: EAGLE speculative decoding
+11
+Outline
+
+=== PAGE 12/54 ===
+Find approximate solutions to argmax
+𝑦
+𝑃(𝑦|x) = 𝑓𝜃(𝑥, 𝑦)
+1. start with empty S
+2. at each step, keep k best partial sequences
+3. expand them with one more forward generation
+4. collect new partial results and keep top-k
+12
+Beam Search
+
+=== PAGE 13/54 ===
+Beam Search
+13
+<BOS>
+I 0.4
+We 0.3
+He 0.1
+She 0.1
+They 0.01
+like 0.4
+love 0.4
+am 0.1
+hate 0.01
+want 0.01
+I 0.4
+We 0.3
+like 0.4
+do 0.3
+are 0.2
+can 0.01
+say 0.01
+I like 0.16
+I love 0.16
+We like 0.12
+We do 0.09
+I like 0.16
+I love 0.16
+singing 0.6
+song 0.2
+shouting 0.01
+going 0.01
+dancing 0.01
+singing 0.5
+dancing 0.3
+you 0.11
+going 0.01
+it 0.01
+I like singing 0.096
+I like song 0.032
+I love singing 0.08
+I love dancing 0.048
+forward by 
+network
+top-k
+forward by 
+network
+forward by 
+network
+top-k
+forward by 
+network
+forward by 
+network
+top-k
+decoder 
+input
+
+=== PAGE 14/54 ===
+14
+best_scores = []
+add {[0], 0.0} to best_scores # 0 is for beginning of sentence token
+for i in 1 to max_length: 
+new_seqs = PriorityQueue()
+for (candidate, s) in best_scores:
+if candidate[-1] is EOS:
+prob = all -inf 
+prob[EOS] = 0
+else: 
+prob = using model to take candidate and compute next token probabilities (logp)
+pick top k scores from prob, and their index 
+for each score, index in the top-k of prob:
+new_candidate = candidate.append(index)
+new_score = s + score
+if not new_seqs.full():
+add (new_candidate, new_score) to new_seqs
+else:
+if new_seqs.queue[0][1] < new_score:
+new_seqs.get() # pop the one with lowest score
+add (new_candidate, new_score) to new_seqs
+
+=== PAGE 15/54 ===
+• Relative threshold pruning
+o prune candidates with too low score from the top one
+o Given a pruning threshold rp and an active candidate list C, a 
+candidate cand ∈ C is discarded if: score(cand) ≤ rp ∗
+max{score(c)} 
+• Absolute threshold pruning:
+o score(cand) ≤ max{score(c)} − ap
+• Relative local threshold pruning
+15
+Pruning for Beam Search
+Freitag & Al-Onaizan. Beam Search Strategies for Neural Machine Translation. 2017.
+
+=== PAGE 16/54 ===
+• Sample the first tokens
+• continue beam search for the later
+• why?
+o to improve sequence diversity
+16
+Combine Sample and Beam Search
+
+=== PAGE 17/54 ===
+• https://github.com/llmsystem/llmsys_code_examples/blob/m
+ain/decoding/decoding.ipynb
+17
+Beam Search Code example
+
+=== PAGE 18/54 ===
+• on canvas
+18
+Quiz 5.2
+
+=== PAGE 19/54 ===
+• Sequence Decoding overview
+• Beam search algorithm
+• Accelerating Generation: Speculative Decoding
+• Further Improvement: EAGLE speculative decoding
+23
+Outline
+
+=== PAGE 20/54 ===
+• need to generate one token at the time in a sequential 
+manner and each token can take 100s of milliseconds
+LLM Autoregressive Decoding is slow
+https://medium.com/ai-science/speculative-decoding-make-llm-inference-faster-c004501af120 24
+
+=== PAGE 21/54 ===
+• Commonly used to reduce latency in LLMs inference 
+applications
+Accelerating with Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf 25
+
+=== PAGE 22/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘) ∼
+𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+Autoregressive 
+generation
+26
+
+=== PAGE 23/54 ===
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+Autoregressive 
+generation
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+27
+
+=== PAGE 24/54 ===
+• Key idea: use a small model (draft 
+model) to generate N “drafty” 
+tokens and then leverage the 
+large model (target model) to 
+validate them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+Autoregressive 
+generation
+28
+
+=== PAGE 25/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+Autoregressive 
+generation
+29
+
+=== PAGE 26/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+30
+
+=== PAGE 27/54 ===
+• You use a small model (draft 
+model) to generate N “drafty” 
+tokens and then leverage the 
+large model (target model) to 
+validate them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘) ∼
+𝑓𝑑𝑟𝑎𝑓𝑡(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+31
+
+=== PAGE 28/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+32
+
+=== PAGE 29/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+N “drafty” tokens
+33
+
+=== PAGE 30/54 ===
+• Key idea: use a small model 
+(draft model) to generate N 
+“drafty” tokens and then 
+leverage the large model 
+(target model) to validate 
+them
+• 𝑦1:𝑘 = (𝑦1, 𝑦2, . . . , 𝑦𝑘)
+∼ 𝑓draft(⋅ |𝑥)
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+Parallel validation of tokens
+34
+
+=== PAGE 31/54 ===
+• Each drafty token is considered valid if it is among the top-k 
+predictions of the target LLM
+• It computes the probability of each draft token under its own 
+distribution 𝑓𝑡𝑎𝑟𝑔𝑒𝑡(⋅ |𝑥, 𝑦1:𝑖−1)
+• Accept token if 𝑦𝑖 ∈ 𝑇𝑜𝑝𝐾(𝑓𝑡𝑎𝑟𝑔𝑒𝑡(⋅ |𝑥, 𝑦1:𝑖−1))
+Speculative Decoding
+35
+
+=== PAGE 32/54 ===
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+• Target model accepts each 
+token only if it lies in the top-k 
+predictions
+• Accept if 𝑦𝑖 ∈
+𝑇𝑜𝑝𝐾(𝑓𝑡𝑎𝑟𝑔𝑒𝑡(⋅ |𝑥, 𝑦1:𝑖−1))
+36
+
+=== PAGE 33/54 ===
+• If a drafty token is rejected, 
+the target model will start 
+generating on its own 
+starting from the last 
+accepted token
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Draft model (small)
+Target model (big)
+37
+
+=== PAGE 34/54 ===
+• If a drafty token is rejected, 
+the target model will start 
+generating on its own 
+starting from the last good 
+token
+Speculative Decoding
+https://aclanthology.org/2024.findings-acl.456.pdf
+Target model (big)
+38
+
+=== PAGE 35/54 ===
+• Speculative decoding achieves a speed up compared to 
+sequential decoding because it is faster to validate 
+tokens than to generate them from scratch
+Why is Speculative Decoding faster?
+39
+
+=== PAGE 36/54 ===
+• To generate N tokens, you need to run N forward passes in 
+an autoregressive way
+Why is it faster?
+https://medium.com/ai-science/speculative-decoding-make-llm-inference-faster-c004501af120 40
+
+=== PAGE 37/54 ===
+• In the speculative decoding setting, you 
+are looking at the likelihood of a token 
+given the previous ones
+• With causal attention you are able to 
+compute that likelihood for N tokens in a 
+single forward pass
+Why is it faster?
+41
+
+=== PAGE 38/54 ===
+• By using TopK validation of each draft token we make sure 
+the generated sequence cannot deviate too much from 
+the target model’s result
+• Any mismatch in token distribution between target and 
+draft models is corrected by having the target model 
+generating the rest of the N tokens
+Speculative Decoding Performance
+42
+
+=== PAGE 39/54 ===
+Speculative Decoding generates good text
+https://aclanthology.org/2023.findings-emnlp.257.pdf 43
+
+=== PAGE 40/54 ===
+Speculative Decoding is faster
+https://aclanthology.org/2023.findings-emnlp.257.pdf
+ 44
+
+=== PAGE 41/54 ===
+• This comes as a tradeoff
+• Pros of a big N: can theoretically achieve more speed up
+• Cons of a big N: higher chances of getting a rejected token, 
+higher cost of a rejection, need to compute more softmax 
+over the vocab (potential memory bottlenecks), longer stall 
+times for real-time applications like chat bots
+• Popular choices are N = 4, 8
+How to choose N?
+45
+
+=== PAGE 42/54 ===
+• The draft model is said to be well aligned with the target 
+model when the rejection rate of the drafty tokens is 
+low
+• Good alignment is key for performance as the speedup is 
+canceled when a rejection happens 
+• Choosing models from the same family as draft-target pairs 
+is common and usually shows good results
+Alignment considerations
+46
+
+=== PAGE 43/54 ===
+• Sequence Decoding overview
+• Beam search algorithm
+• Accelerating Generation: Speculative Decoding
+• Further Improvement: EAGLE speculative decoding
+47
+Outline
+
+=== PAGE 44/54 ===
+• Vanilla speculative decoding uses a 
+small LM as drafting model which 
+predicts the next token
+• Observation: the next LLM final 
+layer feature is simpler to predict 
+than next token
+• EAGLE directly predicts the next 
+LLM final layer feature with a small 
+model
+Improving Speculative Decoding
+How can I
+Embedding
+𝑒𝐻𝑜𝑤 𝑒𝑐𝑎𝑛 𝑒𝐼
+Transformer
+𝑓𝐻𝑜𝑤 𝑓𝑐𝑎𝑛 𝑓𝐼
+LM Head
+Sampling
+can I help
+48
+
+=== PAGE 45/54 ===
+EAGLE Overview
+How can
+Embedding
+𝑒𝐻𝑜𝑤 𝑒𝑐𝑎𝑛
+Transformer
+𝑓𝐻𝑜𝑤 𝑓𝑐𝑎𝑛
+LM Head
+Sampling
+can I
+Single Transformer Layer
+𝑓𝐻𝑜𝑤
+𝑒𝑐𝑎𝑛
+𝑓𝑐𝑎𝑛
+𝑒𝐼
+can
+Embedding
+I
+𝑓𝐼
+LM Head
+Sampling
+make/help
+How can
+I
+make help
+𝑓𝐼
+𝑒𝑚𝑎𝑘𝑒
+make
+𝑓𝑚𝑎𝑘𝑒
+a/our
+a our𝑓𝐼
+𝑒ℎ𝑒𝑙𝑝
+help
+𝑓ℎ𝑒𝑙𝑝
+with/you
+with you
+49
+
+=== PAGE 46/54 ===
+• The sampled token affects the final layer feature a lot
+• “begin” cannot appear after “I am”
+EAGLE: Word Embedding + Final Layer Feature
+I
+am
+excited
+ready
+always
+begin
+look
+50
+
+=== PAGE 47/54 ===
+• Drafted tokens are flattened on input with tree shaped 
+attention mask
+Efficient Implementation with Tree Attention
+How can
+I
+make help
+a our with you
+How can I make help a our with you
+1
+1 1
+1 1 1
+1 1 1 1
+1 1 1 1
+1 1 1 1 1
+1 1 1 1 1
+1 1 1 1 1
+1 1 1 1 1
+How
+can
+I
+make
+help
+a
+our
+with
+you
+51
+
+=== PAGE 48/54 ===
+• Autoregressive training with both smooth L1 loss on final 
+layer feature and cross entropy loss on token distribution
+• 𝐿 = 𝐿𝑟𝑒𝑔 + 𝑤𝑐𝑙𝑠𝐿𝑐𝑙𝑠
+• 𝐿𝑟𝑒𝑔 = Smooth L1 𝑓𝑖+1, Draft_Model 𝑇2:𝑖+1, 𝐹1:𝑖
+• 𝑇2:𝑖+1 are token embeddings and 𝐹1:𝑖 = 𝑓1, ⋯ , 𝑓𝑖
+EAGLE Training
+52
+
+=== PAGE 49/54 ===
+• Autoregressive training with both smooth L1 loss on final layer feature 
+and cross entropy loss on token distribution
+• 𝐿 = 𝐿𝑟𝑒𝑔 + 𝑤𝑐𝑙𝑠𝐿𝑐𝑙𝑠
+• 𝑝𝑖+2 = Softmax LM_head 𝑓𝑖+1
+• 𝑝
+^
+𝑖+2 = Softmax LM_head 𝑓
+^
+𝑖+1
+• 𝐿𝑐𝑙𝑠 = Cross_Entropy 𝑝𝑖+2, 𝑝
+^
+𝑖+2
+EAGLE Training
+53
+
+=== PAGE 50/54 ===
+Much Faster Decoding on MT-Bench 
+54
+
+=== PAGE 51/54 ===
+• EAGLE-2 prunes the tokens in tree with low confidence
+• EAGLE-3 scales the method to larger training data
+• Feel free to check the papers!
+Futher Improvement on EAGLE
+55
+
+=== PAGE 52/54 ===
+• https://github.com/llmsystem/llmsys_code_examples/blob/m
+ain/speculative_decoding/Speculative_decoding_demo.ipyn
+b
+• https://github.com/llmsystem/llmsys_code_examples/blob/m
+ain/speculative_decoding/EAGLE/demo.py
+Demo
+56
+
+=== PAGE 53/54 ===
+• on canvas
+57
+Quiz 5.3
+
+=== PAGE 54/54 ===
+• Beam Search decoding: approximate dynamic programming to keep a 
+beam of partial sequences.
+• Speculative decoding makes LLMs decoding phase faster
+o key idea:  It uses a draft model to generate tokens and uses the target model 
+to validate them
+o The speed up comes because validating tokens is faster than generating 
+them
+• EAGLE: use the original LM’s embedding and LM head, and a small 
+Transformer layer to predict the final layer features for prediction
+o implementing with tree attention mask
+Summary
+58

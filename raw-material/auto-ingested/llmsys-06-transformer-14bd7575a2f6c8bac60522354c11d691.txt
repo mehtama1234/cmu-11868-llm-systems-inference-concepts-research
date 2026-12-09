@@ -1,0 +1,419 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-06-transformer-14bd7575a2f6c8bac60522354c11d691.pdf
+
+=== PAGE 1/25 ===
+Transformer
+Lei Li
+
+=== PAGE 2/25 ===
+• Learning parameters of an NN needs gradient calculation
+• Computation Graph
+o to perform computation: topological traversal along the DAG
+• Auto Differentiation
+o building backward computation graph for gradient calculation
+• Put together: Deep Learning Framework 
+1. Define program i.e., symbolic computation graph w/ 
+placeholders/variable/operation nodes
+2. Executes (optimized) computation graph on a set of available devices
+2
+Recap
+
+=== PAGE 3/25 ===
+• Encoder-decoder Architecture
+• Transformer Model
+o Embedding
+o Multihead Attention, Decoder Self-Attention
+o FFN
+o Layernorm
+• Training Techniques and Performance of Transformer
+• Code walkthrough 
+3
+Today’s Topic
+
+=== PAGE 4/25 ===
+Type of Language Models
+4
+Decoder
+Encoder
+Encoder-only
+Masked LM
+Non-autoregressive
+Encoder-decoder Decoder-only
+Autoregressive
+Encoder
+ Decoder
+e.g. BERT
+RoBERTa
+ESM (for protein)
+e.g. T5 e.g. GPT
+LLaMA
+ProGen (for protein)
+
+=== PAGE 5/25 ===
+Encoder-Decoder Paradigm 
+𝑝𝜃(𝑦|𝑥) = ∏
+𝑖
+𝑝(𝑦𝑖|𝑥, 𝑦1:𝑖−1)
+conditional prob. modeled by 
+neural networks (Transformer)
+Decoder
+Encoder
+Source: 我喜欢唱歌和跳舞。
+target:   
+I like singing and dancing.
+5
+
+=== PAGE 6/25 ===
+• Conditional text generation: directly learning a function 
+mapping from source sequence to target sequence
+𝑝𝜃(𝑦|𝑥) = ∏
+𝑡
+𝑝(𝑦𝑡|𝑥, 𝑦1:𝑡−1; 𝜃)
+• Previous encoder/decoder: LSTM or GRU
+Sequence to Sequence Learning
+Sutskever et al. Sequence to Sequence Learning with Neural Networks. 2014
+RNN
+.
+RNN
+dancing
+RNN
+like
+RNN
+I
+RNN
+<eos>
+RNN
+跳舞
+RNN
+喜欢
+RNN
+我
+RNN
+<bos>
+跳舞喜欢我 <eos>
+Source：
+Target：Encoder
+6
+
+=== PAGE 7/25 ===
+• Full context and parallel: use Attention in both encoder and 
+decoder
+• no recurrent ==> concurrent encoding
+Motivation for a new Architecture
+Decoder
+Encoder
+Source: 我喜欢唱歌和跳舞。
+target:   
+I like singing and dancing.
+7
+
+=== PAGE 8/25 ===
+• Encoder-decoder Architecture
+• Transformer Model
+o Embedding
+o Multihead Attention, Decoder Self-Attention
+o FFN
+o Layernorm
+• Training Techniques and Performance of Transformer
+• Code walkthrough 
+8
+Today’s Topic
+
+=== PAGE 9/25 ===
+Transformer
+<BOS> I like
+I like singing
+Encoder Decoder
+MHA + FFN
+MHA 
++FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+MHA + 
+FFN
+Softmax Softmax Softmax
+I like singing and 
+dancing.
+Token
+Embedding
+Table
+我 一 和 …
+MHA + FFN
+Token
+Embedding
+Table
+I likeyou…
+我 喜 欢 唱 歌 和 跳 舞 。
+Vaswani et al. Attention is All You Need. 2017
++pos emb +pos emb
+9
+
+=== PAGE 10/25 ===
+• Token Embedding: (tokenization next lec.) 
+o Shared (tied) input and output embedding from 
+lookup table
+• Positional Embedding: 
+o to distinguish words in different position, Map 
+position labels to embedding, dimension is same 
+as Tok Emb, for t-th pos, i-th dim
+𝑃𝐸t,2𝑖 = sin( 𝑡 10002𝑖/𝑑)
+𝑃𝐸t,2𝑖+1 = cos( 𝑡 10002𝑖/𝑑)
+Embedding
+10
+
+=== PAGE 11/25 ===
+• Instead of one vector for each token
+• break into multiple heads
+• each head perform attention 
+Head𝑖 = Attention(𝑄𝑊𝑖 𝑄, 𝐾𝑊𝑖 𝐾, 𝑉𝑊𝑖 𝑉)
+MultiHead(𝑄, 𝐾, 𝑉)
+= Concat(Head1, Head2, … , Headℎ)𝑊𝑜
+Multi-head Attention
+Q
+Scaled Dot-Product
+Attention
+Linear
+ Linear
+ Linear
+Concat
+Linear
+h
+K V
+11
+
+=== PAGE 12/25 ===
+sent len x sent len
+len x dim
+Alammar, The Illustrated Transformer
+Multi-head Attention
+Q: why divided by sqrt(d)?
+Query
+Key
+Value
+X are input embeddings from previous layer (num of tok * dim)
+12
+
+=== PAGE 13/25 ===
+Multihead Attention and FFN
+𝑉𝑥𝐾𝑥𝑄𝑥
+Dot Product
+Softmax
+Linear
+×
+LayerNorm
+𝑦𝑖 = 𝑤𝑖
+𝑥𝑖 − 𝜇(𝑥)
+𝜎(𝑥) + 𝑏𝑖
++
+ Linear
+ReLU
+Linear
+LayerNorm
++MHA FFN
+(𝑄𝑥)𝑇 × 𝐾𝑥/ 𝑑𝑘
+Attention(𝑄, 𝐾, 𝑉, 𝑥) = Softmax((𝑄𝑥)𝑇𝐾𝑥
+𝑑
+) ⋅ (𝑉𝑥)𝑇 FFN(𝑥) = 𝑚𝑎𝑥(0, 𝑥 ⋅ 𝑊1 + 𝑏1) ⋅ 𝑊2 + 𝑏2
+Residual
+Conn
+13
+
+=== PAGE 14/25 ===
+• Maskout right side before softmax (-inf)
+Decoder Self-Attention
+MatMul
+Scale
+Mask (opt.)
+SoftMax
+MatMul
+Q K V
+Scaled Dot-Product Attention
+14
+
+=== PAGE 15/25 ===
+• Residual Connection
+• Make it zero mean and unit 
+variance within layer
+• Post-norm 
+• Pre-norm
+Residual Connection and Layer 
+Normalization
+15
+
+=== PAGE 16/25 ===
+• Encoder-decoder Architecture
+• Transformer Model
+o Embedding
+o Multihead Attention, Decoder Self-Attention
+o FFN
+o Layernorm
+• Training Techniques and Performance of Transformer
+• Code walkthrough 
+17
+Today’s Topic
+
+=== PAGE 17/25 ===
+• C layers of encoder (=6)
+• D layers of decoder (=6)
+• Token Embedding: 512 
+(base), 1024 (large)
+• FFN dim=2048
+Transformer in Original Paper
+Multi-Head
+Attention
+Add & Norm
+Input
+Embedding
+Inputs
+Feed Forward
+Add & Norm
+Output
+Embedding
+Feed Forward
+Add & Norm
+Multi-Head
+Attention
+Add & Norm
+Add & Norm
+Masked
+Multi-Head
+Attention
+Linear
+Softmax
+Output
+Proba
+bilities
+Output
+s
+(shifted 
+right)
+MatMul
+Scale
+Mask (opt.)
+SoftMax
+MatMul
+Q K V
+Scaled Dot-Product 
+Attention
+Q
+Scaled Dot-Product
+Attention
+Linear
+ Linear
+ Linear
+Concat
+Linear
+h
+K V
+Multi-Head 
+Attention
+18
+
+=== PAGE 18/25 ===
+𝑃(𝑌|𝑋) = ∏𝑃(𝑦𝑡|𝑦<𝑡, 𝑥)
+• Training loss: Cross-Entropy
+𝑙 = −∑
+𝑛
+∑
+𝑡
+log𝑓𝜃(𝑥𝑛, 𝑦𝑛,1, … , 𝑦𝑛,𝑡−1)
+• Teacher-forcing during training.
+• pretend to know groundtruth for 
+prefix
+Training Transformer
+Decoder
+Encoder
+Source: 我喜欢唱歌和跳舞。
+target:   
+I like singing and dancing.
+19
+
+=== PAGE 19/25 ===
+• Dropout
+o Applied to before residual
+o and to embedding, pos emb.
+o p=0.1 ~ 0.3
+• Label smoothing
+o 0.1 probability assigned to non-truth
+• Vocabulary: 
+o En-De: 37K using BPE
+o En-Fr: 32k word-piece (similar to BPE)
+Training Transformer for MT
+20
+
+=== PAGE 20/25 ===
+• Assume 𝑦 ∈ 𝑅𝑛 is the one-hot encoding of label
+• Approximating 0/1 values with softmax is hard
+• The smoothed version
+o Commonly use 
+Label Smoothing
+𝑦𝑖 = {1 if belongs to class 𝑖 0 otherwise
+𝑦𝑖 = { 1 − 𝜖 if belongs to class 𝑖 𝜖/(𝑛 − 1) otherwise
+𝜖 = 0.1
+21
+
+=== PAGE 21/25 ===
+• Batch
+o group by approximate sentence length
+o still need shufflingHardware 
+o one machine with 8 GPUs (in 2017 paper)
+o base model: 100k steps (12 hours)
+o large model: 300k steps (3.5 days)
+• Adam Optimizer
+o increase learning rate during warmup, then decrease
+o 𝜂 =
+1
+𝑑 𝑚𝑖𝑛(
+1
+𝑡 ,
+𝑡
+𝑡03
+)
+Training
+22
+
+=== PAGE 22/25 ===
+𝑚𝑡+1 = 𝛽1𝑚𝑡 − (1 − 𝛽1)𝛻ℓ(𝑥𝑡)
+𝑣𝑡+1 = 𝛽2𝑣𝑡 + (1 − 𝛽2)(𝛻ℓ(𝑥𝑡))2
+ෝ𝑚𝑡+1 = 𝑚𝑡+1 1 − 𝛽1 𝑡+1
+ො𝑣𝑡+1 = 𝑣𝑡+1 1 − 𝛽2 𝑡+1
+𝑥𝑡+1 = 𝑥𝑡 − 𝜂 ො𝑣𝑡+1 + 𝜖 ෝ𝑚𝑡+1
+ADAM
+23
+
+=== PAGE 23/25 ===
+• A single model obtained by averaging the last 5 
+checkpoints, which were written at 10-minute interval 
+(base)
+• decoding length: within source length + 50
+o more on decoding in next lecture
+Model Average
+24
+
+=== PAGE 24/25 ===
+• Sequence-to-sequence encoder-decoder framework for 
+conditional generation, including Machine Translation
+• Key components in Transformer (why each?)
+o Positional Embedding (to distinguish tokens at different pos)
+o Multihead attention
+o Residual connection
+o layer norm
+o FFN
+25
+Summary
+
+=== PAGE 25/25 ===
+https://nlp.seas.harvard.edu/annotated-transformer/
+26
+Code Go-through

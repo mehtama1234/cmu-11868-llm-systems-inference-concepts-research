@@ -1,0 +1,600 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70.pdf
+
+=== PAGE 1/51 ===
+11868/11968
+Large Language Model Systems
+Lei Li
+1
+
+=== PAGE 2/51 ===
+2
+2020
+2023
+2024
+2000
+NN LM
+2018
+BERT
+2022
+
+=== PAGE 3/51 ===
+3
+Scale of LLMs
+Transformer
+GPT1
+GPT2
+GPT3 Gopher
+PALM
+GPT4
+LLaMA3.1
+DeepSeek-v3
+Qwen3
+Kimi K2
+0
+0
+1
+10
+100
+1,000
+10,000
+2016 2017 2018 2019 2020 2021 2022 2023 2024 2025
+size(B)
+
+=== PAGE 4/51 ===
+• Understand key techniques for modern LLM systems
+o How much resources do you need to train a 100B model?
+• Engineering skills to implement key components for LLM 
+systems
+o Fast CUDA kernel for LLM
+o Scalable training system
+o Efficient inference
+• Innovation: discover opportunities and solve new critical 
+challenges in LLM system research
+Learning Objective of This Course
+
+=== PAGE 5/51 ===
+• Capabilities of LLMs
+• Mathematical Foundations 
+• Challenges in LLM Systems
+• Logistics
+5
+Outline
+
+=== PAGE 6/51 ===
+6
+create a viral tweet about my Large language model systems 
+course at Carnegie Mellon University (CMU, in Pittsburgh). Please 
+refer to the course description at 
+https://llmsystem.github.io/llmsystem2025fall/
+Ready to build the future of AI? 
+This Fall at CMU: "Large Language Model Systems" 
+Dive into LLM design, implementation & scaling.
+Tackle cutting-edge topics like agents, fine-tuning & efficiency.
+Learn in the AI innovation hub: Pittsburgh.
+Details Here
+#AI #LLM #CMU #TechInnovation
+
+=== PAGE 7/51 ===
+LLM
+Translate
+Polish Email
+Summarize
+Answer daily life questions
+Math Calculation
+Write Code
+7
+
+=== PAGE 8/51 ===
+Translation
+8
+Google MT
+ ChatGPT/GPT4
+
+=== PAGE 9/51 ===
+• https://github.com/Ads-cmu/WhatsApp-Llama
+• Train on your WhatsApp chat data (about 10 chat histories 
+are adequate), about a couple hours
+• Generate responses to mimic user style
+9
+ChatBot to Mimic a User
+
+=== PAGE 10/51 ===
+Rewrite Text with Style
+Please write the following sentence in Yoda's style. Here are a few 
+examples. 
+You have much to learn. -> Much to learn, you still have. 
+I would say you have found someone, hmmm? -> Found someone, you 
+have, I would say, hmmm? 
+You should not drive that fast. ->
+Drive that fast, you should not.
+
+=== PAGE 11/51 ===
+Commonsense Reasoning
+Fill in the blank: Steven was disgusted that Robert chose to cook pork 
+for dinner, because _ was a vegetarian.
+"option1": "Steven",                           "option2": "Robert"
+The correct answer is "Steven"
+
+=== PAGE 12/51 ===
+Math Reasoning
+12
+Roger has 4 tennis balls. He buys 2 more cans of tennis balls. Each 
+can has 3 tennis balls. How many tennis balls does he have now?
+Roger initially has 4 tennis balls. When he buys 2 more cans of tennis 
+balls, and each can has 3 tennis balls, he adds 2 cans * 3 tennis balls 
+per can = 6 tennis balls to his collection.
+So, Roger now has a total of 4 initial tennis balls + 6 newly purchased 
+tennis balls = 10 tennis balls.
+
+=== PAGE 13/51 ===
+13
+ChatGPT scored between a B- and B on the MBA exam.
+
+=== PAGE 14/51 ===
+The Circored process produces direct reduced iron in Latin America. The production 
+process starts with a pile of iron ore fines. The ore is moved through seven process steps 
+before it emerges as finished direct-reduced-iron briquettes. The steps and their capacities 
+are as follows:
+• Pre-Heater: 60 tons per hour 
+• Lock Hoppers: 55 tons per hour 
+• First reactor: this reactor holds up to 14 tons of iron and iron needs to spend 15 minutes in 
+the reactor 
+• Second reactor: this reactor holds up to 200 tons of iron and iron needs to spend 4 hours 
+in the reactor 
+• Flash heater: 62.5 tons per hour 
+• Discharge: 59 tons per hour 
+• Briquetting: three machines of 27.5 tons per hour each 
+Where in the process is the bottleneck and what is the overall process capacity? Justify 
+your answer.
+Christian Terwiesch. Would Chat GPT3 Get a Wharton MBA? 2023.
+
+=== PAGE 15/51 ===
+To identify the bottleneck in the Circored process and the overall process capacity, we need to 
+look at the capacities of each step. The bottleneck in any production process is the step with 
+the lowest throughput rate, as it limits the rate at which the entire system can operate.
+Here are the capacities given:
+1.Pre-Heater: 60 tons per hour
+2.Lock Hoppers: 55 tons per hour
+3.First Reactor: Holds 14 tons total; each batch takes 15 minutes, so its rate is 
+14 tons0.25 hours=56 tons per hour0.25 hours14 tons​=56 tons per hour
+4.Second Reactor: Holds 200 tons total; each batch takes 4 hours, so its rate is 
+200 tons4 hours=50 tons per hour4 hours200 tons​=50 tons per hour
+5.Flash Heater: 62.5 tons per hour
+6.Discharge: 59 tons per hour
+7.Briquetting: Three machines at 27.5 tons per hour each, so 
+3×27.5 tons per hour=82.5 tons per hour3×27.5 tons per hour=82.5 tons per hour
+Now, let's calculate and compare the capacities of each step to identify the bottleneck.
+The bottleneck in the Circored process is the Second Reactor, with a capacity of 50 tons per 
+hour. …
+
+=== PAGE 16/51 ===
+# Capacities of each step in tons per hour
+pre_heater = 60
+lock_hoppers = 55
+first_reactor = 14 / 0.25
+second_reactor = 200 / 4
+flash_heater = 62.5
+discharge = 59
+briquetting = 3 * 27.5
+# Identifying the bottleneck (the smallest capacity) and overall process capacity 
+capacities = { 
+"Pre-Heater": pre_heater, 
+"Lock Hoppers": lock_hoppers, 
+"First Reactor": first_reactor, 
+"Second Reactor": second_reactor, 
+"Flash Heater": flash_heater, 
+"Discharge": discharge, 
+"Briquetting": briquetting } 
+bottleneck_step = min(capacities, key=capacities.get) 
+bottleneck_capacity = capacities[bottleneck_step] 
+(bottleneck_step, bottleneck_capacity)
+ChatGPT even 
+generates code to verify
+It connects to a 
+python engine, 
+and executes the 
+program to obtain 
+result
+
+=== PAGE 17/51 ===
+17
+def find_peaks(mountain):
+peaks = []
+for i in range(1, len(mountain) - 1):
+if mountain[i] > mountain[i - 1] and
+mountain[i] > mountain[i + 1]:
+peaks.append(i)
+return peaks
+You are given a 0-indexed array mountain. Your task is to find all 
+the peaks in the mountain array. please write a python program.
+
+=== PAGE 18/51 ===
+18
+please draw a llama climbing along the "walking 
+into the sky" on the campus of CMU
+please draw an image for my slides about ”The 
+power of Large Language Models"
+
+=== PAGE 19/51 ===
+• Capabilities of LLMs
+• Mathematical Foundations 
+• Challenges in LLM Systems
+• Logistics
+20
+Outline
+
+=== PAGE 20/51 ===
+Probability Model for Next Token
+21
+Santa Barbara has very nice ____
+beach
+weather
+snow 
+bridges
+corn
+Pittsburgh is a city of ____
+0.5
+0.4
+0.01 
+0.6
+0.02 
+P(next word 𝑦𝑡 | Prompt 𝑥, previous words 𝑦1:𝑡−1)
+
+=== PAGE 21/51 ===
+Mathematics of Language Model
+22
+Probability “Pittsburgh is a city of bridges”
+= 𝑃(“𝑃𝑖𝑡𝑡𝑠𝑏𝑢𝑟𝑔ℎ”) ∙ 𝑃(“𝑖𝑠”|“𝑃𝑖𝑡𝑡𝑠𝑏𝑢𝑟𝑔ℎ”)
+∙ 𝑃(“𝑎”|”𝑃𝑖𝑡𝑡𝑠𝑏𝑢𝑟𝑔ℎ 𝑖𝑠”) ∙ 𝑃(“𝑐𝑖𝑡𝑦”| … ) ∙ 𝑃(“𝑜𝑓”| … )
+∙ 𝑃(“𝑏𝑟𝑖𝑑𝑔𝑒𝑠”| … )
+Prob. 𝑥1..𝑇 = ෑ
+t=1
+T
+P(xt+1|x1..t)
+Predicting using Neural Nets
+(Transformer network, CNN, RNN)
+
+=== PAGE 22/51 ===
+• Pre-training on very large raw data (300B tokens) + small 
+human feedback
+• Instruction following – easy to use through natural 
+instruction
+• In-context learning – Generalize well to versatile tasks, by 
+showing a few examples at use time.
+Why is ChatGPT changing AI landscape
+
+=== PAGE 23/51 ===
+Type of Language Models
+24
+Decoder
+Encoder
+Encoder-only
+Masked LM
+Non-autoregressive
+Encoder-decoder Decoder-only
+Autoregressive
+Encoder
+ Decoder
+
+=== PAGE 24/51 ===
+• Masked Prediction: BERT 𝑃(𝑥𝑚𝑎𝑠𝑘|𝑥)
+• Can also be used to generate language
+o e.g. NAT, REDER (reversible duplex model)
+25
+Encoder-only Language Model
+Transformer layer
+[CLS] John        visited      [MASK]     yesterday    and     really    [MASK]   all  it    [SEP]  I like 
+Madonna.
+NotNext Pittsburgh                                                 like
+
+=== PAGE 25/51 ===
+• Model the probability 𝑃 𝑌 𝑋
+• Encoder may choose Bi-LSTM, Transformer, CNN
+• Decoder may choose LSTM, Transformer or Non-auto 
+Transformer, CNN
+26
+Encoder-Decoder Language Model
+Decoder
+Encoder
+Zh: 我喜欢唱歌和跳舞。
+En: I like singing and dancing.
+En: I like singing and dancing.
+
+=== PAGE 26/51 ===
+• Causal Language Model: 𝑃 𝑋 = ς𝑛=1 𝑁 𝑃 𝑥𝑛 𝑥1..𝑛−1
+• Model choice: Transformer or (uni-directional) LSTM
+• Most popular choice of LLM architecture
+27
+Decoder-only Language Model
+Decoder
+[BOS]   Pgh is       a       city      of
+Pgh is  a       city      of   bridges
+
+=== PAGE 27/51 ===
+Question: Why is the sky blue?
+The sky appears blue because …
+The sky is not always blue  …
+LLM Learning Framework
+Pre-training
+ Supervised Fine-
+tuning (SFT)
+ RL
+Raw text 
+corpus (wiki, 
+books, 
+reddits)
+ Preference data
+
+=== PAGE 28/51 ===
+• Data: raw text corpus 
+o the larger the better, often crawled from the web
+o quality is important: Wikipedia, books, filtered Reddit posts
+• Design of Model Architecture
+o Sparse Attention, Mixture of Expert, etc.
+• Training loss: 
+o cross-entropy loss for next token prediction. 
+29
+Pre-training of Language Models
+
+=== PAGE 29/51 ===
+• Cross entropy loss
+𝐶𝐸 = − 1 𝑁 ෍
+𝑛=1
+𝑁
+log 𝑃𝜃(𝑥𝑛|𝑥<𝑛)
+30
+Training Objective
+Decoder
+[BOS]   Pgh is       a       city      of
+Pgh is  a       city      of   bridges
+
+=== PAGE 30/51 ===
+• Perplexity: for open-end generation
+𝑃𝑃𝐿 = exp − 1 𝑁 ෍
+𝑛=1
+𝑁
+log 𝑃𝐿𝑀(𝑥𝑛|𝑥<𝑛)
+• Reference-based metric:  
+o SEScore2/COMET/BLEURT: model-based score
+o BLEU (or ROUGE): based on n-gram matching, old but classic
+o InstructScore: explainable score [Xu et al 2023]
+31
+Measuring Performance of Language Model
+
+=== PAGE 31/51 ===
+• Using downstream task performance metrics 
+o Named entity recognition: F1
+o Question Answering: accuracy, matching rate
+o Code generation: pass-rate @k
+o Retrieval: ndcg
+o Summarization: ROUGE
+o Translation: COMET/SEScore2/BLEU
+32
+Measuring Performance of Language Model
+
+=== PAGE 32/51 ===
+• GPT3 trained on 300B tokens
+• Both model scale and data are important
+33
+Performance of LLM
+Perplexity
+
+=== PAGE 33/51 ===
+• Capabilities of LLMs
+• Mathematical Foundations 
+• Challenges in LLM Systems
+• Logistics
+34
+Outline
+
+=== PAGE 34/51 ===
+• Generalist
+o Formulate any AI tasks as token-based sequence generation
+• Instructibility
+o Interactive system that is able to take natural or infinite commands
+• Agentic
+o Call external tools, execute actions, take feedback
+35
+Modern LLMs
+
+=== PAGE 35/51 ===
+• Key system problem: compute (train/inference) larger LLMs on 
+bigger datasets with fewer resources (GPU/memory/power) 
+faster
+• Right Abstraction
+o Designing useful building blocks that hide complexity from application 
+developers – computation at different levels
+• Tradeoffs
+o What are the fundamental constraints and main success metrics?
+System Design for LLM
+
+=== PAGE 36/51 ===
+• Common network layer 
+o Multi-head Attention
+o Layer norm
+o Dropout
+o Linear layer
+o Nonlinear activation: Tanh, 
+RELU, GELU
+o Softmax
+• Low level operators:
+o Matrix/Tensor multiplication
+o Reduction: summation, avg
+o Map: element-wise applying
+o Memory movement
+37
+Computation in Language Models
+
+=== PAGE 37/51 ===
+38
+System Challenges at Different Abstraction 
+Levels
+Operators on 
+block of data
+fast CUDA/TPU kernel
+data/model compression
+DL 
+Frameworks
+easy dev/modify model
+easy dev ML algorithm
+distributed / 
+parallel system
+scaling to gigantic model
+gigantic dataset
+very long sequence/context
+partitioning/scheduling/comm
+
+=== PAGE 38/51 ===
+• Scaling is all you need! – scale up and scale down
+• Joint design of
+o Model architecture
+o Training/inference Algorithms
+o Software optimization (partitioning, scheduling, data movement, 
+latency hiding)
+o Hardware Acceleration (device-specific instructions)
+LLM needs Model-Algorithm-System Co-design
+
+=== PAGE 39/51 ===
+• Making computation fast is not enough
+• Data Transfer needs time
+o Large model has a lot of parameters
+▪ Transferring parameters/gradients across devices/nodes can take more 
+time
+o Data sample in batch versus single single sequence
+• needs large working memory for long context LLM
+40
+Computation versus Data Transfer
+
+=== PAGE 40/51 ===
+• What are good abstractions to build AI applications?
+o Upper level: integrating models into a product system, tracking and 
+improving product quality over time 
+o Middle level: building model training and inference software, streaming 
+dataflow
+o Lower level: building GPU kernels, compilers, etc
+• A good abstraction successfully frees the programmer of one or 
+more concerns (e.g., performance or failures) while supporting 
+a wide range of apps on top
+Programming Models
+
+=== PAGE 41/51 ===
+• Capabilities of LLMs
+• Mathematical Foundations 
+• Challenges in LLM Systems
+• Logistics
+42
+Outline
+
+=== PAGE 42/51 ===
+Instructor Prof. Lei Li
+CMU
+PhD
+SCS, CSD
+2011
+UC Berkeley
+PostDoc
+EECS
+2014
+ 2016
+Principal Scientist
+Institute of Deep Learning
+2021
+Founding Director
+AI Lab
+2023
+Assist. Prof. 
+CS
+Research Area: 
+Large language models
+(Safety, Agents, Alignment)
+Machine Translation
+AI drug discovery
+
+=== PAGE 43/51 ===
+• led and developed ByteDance’s machine translation system VolcTrans
+and AI writing system Xiaomingbot, which have been deployed in 
+products (Toutiao, Douyin, Tiktok, Lark), serving over a billion users. 
+• Deep learning system research
+o LightSeq: An acceleration library for Transformer models
+• Machine translation: LegoMT, VOLT(ACL21 best paper), mRASP, 
+GLAT, WACO, InstructScore
+• Large Language Models: SALAM, ToolDec, ALGO, Ginsew
+• AI for Science: drug discovery (MARS), protein design (EnzyGen)
+44
+Highlight of Past Work
+
+=== PAGE 44/51 ===
+45
+TA
+office hour: see canvas page
+
+=== PAGE 45/51 ===
+• If you want to learn how to create DL models and 
+use TensorFlow, PyTorch
+o Take 11685/11785
+• If you want learn how to use LLM but not interested in the 
+underlying system
+o Take 11667
+• You are unable to attend lecture, complete homework/project
+o Warning: requires system implementation
+Reasons not to take this class … 
+If you plan to drop this 
+class, please drop it 
+soon so others can 
+enroll!
+
+=== PAGE 46/51 ===
+In order to take this course, you need to be proficient with:
+• math knowledge (linear algebra, calculus, and 
+probability&stats)
+• programming skills in Python and C, C++, or Java (15122 or 
+equivalent)
+• prior knowledge of machine learning is preferred but not 
+required.
+47
+Prerequisites
+
+=== PAGE 47/51 ===
+• The course will consist of programming-based homework 
+assignments
+• Homeworks are done individually
+• Through the assignments you will develop the main 
+components for miniTorch and train a Transformer-based 
+LLM
+• Expected to write Python and C++/CUDA code
+o prior knowledge of CUDA is helpful but not required. 
+48
+Assignments
+
+=== PAGE 48/51 ===
+• Team of 2~3 
+• Two types of projects:
+o Implement a LLM system paper as an additional component to miniTorch
+(should not use external PyTorch/Tensorflow code)
+o Research oriented project that solves a challenge in LLM system (with the 
+goal of submitting to a conference)
+• Need to submit Project Proposal/Mid-term/Final Report
+o Please include: project description, proposed method, data, evaluation 
+procedure/metric, computation, other resources, preliminary results. 
+• Poster presentation (ideally with demo) in-class
+49
+Project
+
+=== PAGE 49/51 ===
+• GPU: We already requested PSC bridge2 credits
+• Additionally, you may use google colab on your own
+o no support provided.
+50
+Computing Resources
+
+=== PAGE 50/51 ===
+• https://llmsystem.github.io/llmsystem2026spring/docs/Logis
+tics#late-day-policy
+51
+Late Policy
+
+=== PAGE 51/51 ===
+• Inside a GPU
+• GPU Programming
+52
+Next

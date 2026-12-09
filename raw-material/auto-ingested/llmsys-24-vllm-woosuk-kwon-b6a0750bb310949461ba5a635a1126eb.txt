@@ -1,0 +1,1398 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-24-vLLM_woosuk_kwon-b6a0750bb310949461ba5a635a1126eb.pdf
+
+=== PAGE 1/82 ===
+Paged Attention & vLLM for
+Efficient LLM Inference Engine
+Woosuk Kwon, Inferact
+
+=== PAGE 2/82 ===
+Topics
+● Paged Attention: Efficient memory management for KV cache
+● vLLM A real-world open-source inference engine
+● Q&A
+2
+
+=== PAGE 3/82 ===
+LLM inference is slow and expensive
+● LLMs typically run on high-end GPUs (e.g., NVIDIA H100
+● Yet, each GPU can only serve a handful of QPS; even simple queries 
+(with reasoning) can take minutes
+3
+
+=== PAGE 4/82 ===
+LLM inference is slow and expensive
+● LLMs typically run on high-end GPUs (e.g., NVIDIA H100
+● Yet, each GPU can only serve a handful of QPS; even simple queries 
+(with reasoning) can take minutes
+○ A major obstacle to broader adoption of AI
+● The problem is getting harder due to the increasing scale:
+○ Larger model sizes
+○ Growing context lengths
+○ More tokens generated per query
+4
+
+=== PAGE 5/82 ===
+LLM inference process
+Artiﬁcial Intelligence is
+Emb
+Layer 1
+Layer N-1
+Layer N
+Emb
+Layer 1
+Layer N-1
+Layer N
+Emb
+Layer 1
+Layer N-1
+Layer N
+the
+…
+…
+…
+Transformer layers
+Input prompt 5
+
+=== PAGE 6/82 ===
+LLM inference process
+Emb
+Layer 1
+Layer N-1
+Layer N
+Artiﬁcial
+Emb
+Layer 1
+Layer N-1
+Layer N
+Emb
+Layer 1
+Layer N-1
+Layer N
+Intelligence is
+Emb
+Layer 1
+Layer N-1
+Layer N
+the
+the
+…
+…
+…
+…
+future
+Transformer layers
+6
+
+=== PAGE 7/82 ===
+LLM inference process
+Emb
+Layer 1
+Layer N-1
+Layer N
+Artiﬁcial
+Emb
+Layer 1
+Layer N-1
+Layer N
+Emb
+Layer 1
+Layer N-1
+Layer N
+Intelligence is
+Emb
+Layer 1
+Layer N-1
+Layer N
+the
+the
+…
+…
+…
+…
+Emb
+Layer 1
+Layer N-1
+Layer N
+future
+…
+future of
+Transformer layers
+…
+Repeat until 
+● Reaches maximum length (e.g., 1M tokens)
+● Generate certain tokens (e.g., “<|end of sequence|>”)
+● …
+7
+
+=== PAGE 8/82 ===
+Why is LLM inference inefficient?
+…
+…
+…
+…
+… …
+the future of
+Artiﬁcial Intelligence is the future
+Sequential dependency → Hard for GPU parallelization 8
+
+=== PAGE 9/82 ===
+Batching?
+…
+…
+…
+…
+… …
+the future of
+Artiﬁcial Intelligence is the future
+Alan Turing is
+a computer scientist
+a computer
+Better utilize 
+parallel hardware
+9
+
+=== PAGE 10/82 ===
+Attention KV cache
+future
+the
+Transformer layer 
+i
+-0.8
+0.1
+…
+0.6
+Intermediate vector repr.
+(“Attention key & value”)
+Artiﬁcial Intelligence is
+-0.1
+0.3
+…
+1.2
+0.3
+-0.4
+…
+-0.7
+0.5
+-0.9
+…
+1.1
+KV Cache
+10
+
+=== PAGE 11/82 ===
+Attention KV cache size
+of
+Artiﬁcial Intelligence is future
+Transformer layer 
+i
+-0.1
+0.3
+…
+1.2
+0.3
+-0.4
+…
+-0.7
+0.5
+-0.9
+…
+1.1
+-0.8
+0.1
+…
+0.6
+KV Cache
+the
+-0.8
+0.1
+…
+0.6
+KV Cache is huge: 
+● Each token: ~1 MB. 
+● One full request: ~several GBs.
+11
+
+=== PAGE 12/82 ===
+Key insight
+Efficient management of KV cache is crucial for high-throughput LLM 
+serving
+12
+13B LLM on A100-40GB*
+Parameters 
+(26GB, 65%)
+KV Cache
+(12GB, 30%)
+Others
+40
+26
+Memory usage (GB)
+Batch size (# requests)
+Previous systems PagedAttention
+8 40Param. 
+size
+*Common setup in 2023
+
+=== PAGE 13/82 ===
+Key insight
+Efficient management of KV cache is crucial for high-throughput LLM 
+serving
+13
+13B LLM on A100-40GB*
+Parameters 
+(26GB, 65%)
+KV Cache
+(12GB, 30%)
+Others
+40
+26
+Memory usage (GB)
+Throughput
+(reqs/s)
+Batch size (# requests)
+Previous systems
+8 40
+0.8
+3.2
+*Common setup in 2023
+PagedAttention
+
+=== PAGE 14/82 ===
+Case for recent MoE models
+● Recent MoE models have high sparsity
+○ DeepSeek V3: 32x (top k = 8, E = 256)
+○ Kimi K2: 48x (top k = 8, E = 384)
+● This means, each expert only handles 1/32 – 1/48 tokens in the batch
+● In other words, to saturate GPU compute, MoE models require 32x–48x 
+larger batch sizes than dense models
+○ The demand for KV cache space gets even more signiﬁcant
+14
+
+=== PAGE 15/82 ===
+KV cache management in previous systems
+● Pre-allocates contiguous memory to the request’s maximum length
+○ Convention in previous deep learning workloads with static input/output shapes
+Artificial Intellige nce is <resv> <resv> … <resv> <resv>
+3 KV Cache slots for 
+request A’s prompt
+Pre-allocated slots for A’s output
+0 3 A’s max length
+● Results in memory fragmentation
+○ Internal fragmentation due to the unknown output length.
+○ External fragmentation due to non-uniform per-request max lengths.
+… … Alan Turing …
+Request BExternal frag.
+(Internal frag.)
+15
+
+=== PAGE 16/82 ===
+Signiﬁcant memory waste in KV cache space
+Only 20–40% of KV Cache space is utilized to store actual token states
+Yu et al. “Orca: A Distributed Serving System for Transformer-Based Generative Models” (OSDI 22).
+16
+
+=== PAGE 17/82 ===
+PagedAttention
+Page 0
+Page 1
+Page 2
+Page 3
+Page 4
+Process
+A
+Process
+B
+Physical Memory
+KV Block 0
+KV Block 1
+KV Block 2
+KV Block 3
+KV Block 4
+Request
+A
+Request
+B
+KV Cache
+Memory management in OS PagedAttention
+Application-level memory paging and virtualization 
+for attention KV Cache
+17
+
+=== PAGE 18/82 ===
+Paging KV cache space into KV blocks
+ Artiﬁcial Intelli- gence is the 
+ 
+ 
+ 
+ 
+Artiﬁcial Intelli- gence is the
+ 
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+Block size = 4
+Contiguous KV Cache
+KV Blocks
+KV block: a ﬁxed-size block of 
+memory that stores KV cache 
+from left to right
+18
+
+=== PAGE 19/82 ===
+Virtualizing KV Cache
+Request
+A
+Alan Turing is a
+computer scientist 
+ 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist 
+ 
+ 
+ 
+ 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 2
+– –
+– –
+Block table
+19
+
+=== PAGE 20/82 ===
+Attention mechanism with virtualized KV cache
+1. Fetch non-contiguous KV blocks using the block table
+2. Apply attention operation on the ﬂy
+5-10% slowdown in GPU kernel latency 
+due to memory indirection
+20
+
+=== PAGE 21/82 ===
+Paged Attention Pseudocode
+21
+● In practice, PagedAttention is implemented as a custom GPU kernel to 
+avoid materializing gathered keys and values
+● Can be combined with FlashAttention
+
+=== PAGE 22/82 ===
+Memory management with PagedAttention
+Request
+A
+Alan Turing is a
+computer scientist 
+ 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist 
+ 
+ 
+ 
+ 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 2
+– –
+– –
+Block table
+Completion: “and”
+22
+
+=== PAGE 23/82 ===
+Memory management with PagedAttention
+Request
+A
+Alan Turing is a
+computer scientist and 
+ 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist 
+ 
+ 
+ 
+ 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 2
+– –
+– –
+Block table
+Completion: “and”
+23
+
+=== PAGE 24/82 ===
+Memory management with PagedAttention
+Request
+A
+Alan Turing is a
+computer scientist and 
+ 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist and 
+ 
+ 
+ 
+ 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 3
+– –
+– –
+Block table
+Completion: “and”
+24
+
+=== PAGE 25/82 ===
+Memory management with PagedAttention
+Request
+A
+Alan Turing is a
+computer scientist and mathema tician
+ 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist and mathem atician
+ 
+ 
+ 
+ 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 4
+– –
+– –
+Block table
+Completion: “and mathematician”
+25
+
+=== PAGE 26/82 ===
+Memory management with PagedAttention
+Request
+A
+Alan Turing is a
+computer scientist and mathema tician
+renowned 
+ 
+Prompt: “Alan Turing is a computer scientist”
+block 0
+block 1
+block 2
+block 3
+ 
+computer scientist and mathem atician
+ 
+ 
+ 
+renowned 
+ 
+Alan Turing is a
+Physical KV blocks
+block 0
+block 1
+block 2
+block 3
+block 4
+block 5
+block 6
+block 7
+Logical KV blocks
+Physical
+block number # Filled
+7 4
+1 4
+5 1
+– –
+Block table
+Completion: “and mathematician renowned”
+Allocated on demand
+26
+
+=== PAGE 27/82 ===
+Memory efficiency of PagedAttention
+● Minimal internal fragmentation
+○ Only happens at the last block of a sequence
+○ # wasted tokens/seq < block size
+■ Sequence: ~1000 tokens
+■ Block size: ~10 tokens
+● No external fragmentation
+Alan Turing is a
+computer scientist and mathemati cian
+renowned 
+Internal fragmentation
+2.5-5x improvement
+27
+
+=== PAGE 28/82 ===
+Paging enables sharing
+The future of cloud computing 
+is likely to be characterized by 
+several key trends
+LLM
+Prompt
+that will shape the industry and 
+its impact on businesses and 
+individuals…
+each playing a pivotal role in 
+reshaping how businesses 
+leverage technology…
+which will not only transform the 
+way organizations operate but 
+also empowering them…
+Multiple outputs
+Shared btw. sequences
+Example: Parallel sampling
+28
+
+=== PAGE 29/82 ===
+Sharing KV blocks
+Logical KV blocks
+key trends 
+The future of cloud
+ 
+ 
+comput-
+ing is likely to
+ 
+be charac- terized by several
+ 
+Physical KV blocks
+Sample
+B
+Sample
+A
+Logical KV blocks
+The future of cloud
+comput-
+ing is likely to
+be charac- terized by several
+key trends 
+ 
+The future of cloud
+comput-
+ing is likely to
+be charac- terized by several
+key trends 
+ 
+29
+
+=== PAGE 30/82 ===
+Sharing KV blocks
+Logical KV blocks
+key trends each 
+The future of cloud
+ 
+key trends that 
+comput-
+ing is likely to
+ 
+be charac- terized by several
+ 
+Physical KV blocks
+Sample
+B
+Sample
+A
+Logical KV blocks
+The future of cloud
+comput-
+ing is likely to
+be charac- terized by several
+key trends that 
+ 
+The future of cloud
+comput-
+ing is likely to
+be charac- terized by several
+key trends each 
+ 
+Copy-on-Write
+All prompt blocks (except the last)
+are shared across samples
+30
+
+=== PAGE 31/82 ===
+More complex sharing: beam search
+Alan Turing is a
+famous
+British
+Prompt
+computer
+mathemat
+ician
+Beam 0
+Beam 2
+scientist
+and
+who
+computer
+created
+scientist
+ledBeam 1
+Shared btw. two beams
+Shared btw. three beams
+● Similar to process tree (fork & kill)
+● Efficiently supported by paged attention and copy-on-write mechanism
+31
+
+=== PAGE 32/82 ===
+Memory saving via sharing
+Percentage = (#blocks saved by sharing) / (#total blocks without sharing)
+OPT-13B on 1x A100-40G with ShareGPT dataset
+32
+
+=== PAGE 33/82 ===
+How does PagedAttention beneﬁt LLM Serving?
+33
+Reduce memory 
+fragmentation with 
+paging
+Further reduce 
+memory usage with 
+sharing
+
+=== PAGE 34/82 ===
+Out of KV block memory
+The future of cloud
+computer scientist and mathe- matician
+computing is likely to
+renowned 
+Alan Turing is a
+Physical KV blocks
+Request
+A
+Request
+B
+Full
+34
+
+=== PAGE 35/82 ===
+Out of KV block memory
+The future of cloud
+computer scientist and mathe- matician
+computing is likely to
+renowned for 
+Alan Turing is a
+Physical KV blocks
+Request
+A
+Request
+B
+be
+Cannot allocate a 
+new physical block 
+for Request B
+35
+
+=== PAGE 36/82 ===
+Request preemption & recovery
+Swap to 
+CPU
+Swap back 
+to GPU
+Option 1: Swapping
+Recompute
+Delete
+Option 2: Recomputation
+Goal: Free some requests’ KV cache to let others run ﬁrst. 
+36
+
+=== PAGE 37/82 ===
+Notes on preemption & recovery
+Swap/recompute the whole request, since all 
+previous tokens are required every step.
+Swapping: smaller block sizes → higher 
+overhead due to small data transfers.
+Recomputation: surprisingly fast since all 
+token’s KV cache can be computed in parallel.
+ Figure: Swap/Recomputation 
+latency of 256 tokens.
+Our strategy: Use recomputation with FCFS policy
+37
+
+=== PAGE 38/82 ===
+Comparison with operating system virtual memory
+Analogies Differences
+OS pages ↔ KV blocks
+● Reduce memory fragmentation
+Single-level block table
+● Block table is tiny compared to 
+the actual data.
+Shared pages across processes  
+↔ Shared KV blocks across samples
+● Reduce memory waste via 
+sharing
+Preemption & Recovery
+● Request-level preemption
+● Recomputation-based recovery
+38
+
+=== PAGE 39/82 ===
+Throughput – greedy decoding
+OPT-13B on 1xA100 40G with ShareGPT trace. 
+Average number of batched requests.
+2.4x speedup
+39
+
+=== PAGE 40/82 ===
+Throughput – beam search
+Beam width = 2
+2.4x speedup
+Beam width = 4
+3.2x speedup
+Beam width = 6
+3.5x speedup
+No beam search
+1.8x speedup
+OPT-13B on 1xA100 40G with Alpaca trace.
+Speedup: vLLM v.s. Orca(Pow2) 
+40
+
+=== PAGE 41/82 ===
+PagedAttention has become the industrial standard
+41
+TensorRT-LLM HuggingFace TGI Fireworks AI
+…
+
+=== PAGE 42/82 ===
+Topics
+● Paged Attention: Efficient memory management for KV cache
+● vLLM A real-world open-source inference engine
+● Q&A
+42
+
+=== PAGE 43/82 ===
+What is vLLM?
+● vLLM is a popular open-source LLM inference engine to make inference 
+efficient and effortless
+● vLLM is collaboratively developed by many organizations
+43
+76K★
+
+=== PAGE 44/82 ===
+vLLM API 1 LLM Class
+from vllm import LLM
+# Example prompts.
+prompts = ["Hello, my name is", "The capital of France is"]
+# Create an LLM with HF model name.
+llm = LLM(model="Qwen/Qwen3-VL-8B-Instruct")
+# Generate texts from the prompts. 
+outputs = llm.generate(prompts)
+A Python interface for offline batched inference
+44
+
+=== PAGE 45/82 ===
+vLLM API 2 OpenAI-compatible Server
+$ vllm serve Qwen/Qwen3-VL-8B-Instruct
+$ curl http://localhost:8000/v1/completions \
+    -H "Content-Type: application/json" \
+    -d '{
+        "model": "Qwen/Qwen3-VL-8B-Instruct",
+        "prompt": "San Francisco is a",
+        "max_tokens": 7,
+        "temperature": 0
+    }'
+Server
+Client
+45
+A FastAPI-based server for online serving
+
+=== PAGE 46/82 ===
+vLLM Overview
+46
+
+=== PAGE 47/82 ===
+How does vLLM optimize LLM inference?
+1. Minimizing CPU overheads
+2. Efficient GPU kernels
+3. Model parallelisms
+4. Efficient memory management & caching
+47
+
+=== PAGE 48/82 ===
+How does vLLM optimize LLM inference?
+1. Minimizing CPU overheads
+2. Efficient GPU kernels
+3. Model parallelisms
+4. Efficient memory management & caching
+48
+
+=== PAGE 49/82 ===
+Why does CPU Overhead matter in LLM inference?
+● In LLM inference, each step is very fast; just 510 ms 100200 tok/s)
+○ c.f.) In training, each step is much slower; typically 100 ms - 1+ s
+● This means even a small overhead matters
+○ Just 1 ms extra CPU overhead can cut performance by 20%
+● Unfortunately, 1 ms overhead is pretty easy to hit in Python
+49
+
+=== PAGE 50/82 ===
+Minimizing CPU Overheads
+50
+● API Server: Rewrite Python to Rust
+● Scheduler & KV Cache Manager
+○ Async Scheduling
+○ Async De-tokenization
+● Worker
+○ GPU-native Input Preparation
+○ CUDA Graphs
+
+=== PAGE 51/82 ===
+Synchronous Scheduling
+Schedule
+step N  1
+Prepare
+step N  1
+Execute step N  1 Execute step N  2
+Schedule
+step N  2
+Prepare
+step N  2
+CPU
+GPU
+51
+● Scheduling & input preparation happens on the critical path, making GPU idle
+Timeline
+
+=== PAGE 52/82 ===
+Asynchronous Scheduling
+Schedule
+step N  1
+Prepare
+step N  1
+Execute step N Execute step N  1 Execute step N  2
+Schedule
+step N  2
+Prepare
+step N  2
+Schedule
+step N  3
+Prepare
+step N  3
+CPU
+GPU
+52
+● vLLM overlaps the host overheads with model execution
+○ Core idea: “schedule & prepare the next batch one step aheadˮ
+● vLLM ensures zero synchronization, so the GPU is never stalled by the CPU in 
+any cases
+Timeline
+Zhu et al, “NanoFlow: Towards Optimal Large Language Model Serving Throughput“
+
+=== PAGE 53/82 ===
+GPUNative Input Preparation 
+Input Preparation
+Model Forward
+Output Processing
+& State Update
+53
+● vLLM involves complex bookkeeping for batching, 
+paged attention, and sampling parameters
+● Previously, this logic was implemented with many 
+small PyTorch ops, mostly executed on CPU, which 
+is slow and complex
+● MRV2 replaces this with custom Triton kernels, 
+which is fast and clean
+
+=== PAGE 54/82 ===
+Run model
+Async Scheduling + Spec Decoding
+Schedule
+Launch
+prep kernels 
+CPU
+GPU
+54
+Timeline
+● GPU-native input preparation naturally makes async scheduling and spec 
+decoding compatible
+○ The input preparation kernels can see the results of rejection sampling
+Rejection 
+sampleprep Run model Rejection sampleprep
+Schedule
+Launch
+prep kernels
+
+=== PAGE 55/82 ===
+CUDA Graph for Minimizing CPU Overheads
+Time
+CPU
+GPU
+torch.nn.Linear
+matmul
+kernel
+torch.nn.GELU torch.nn.Linear
+matmul
+kernel
+gelu
+kernel
+Python/PyTorch overhead
+Idle Idle
+CPU
+GPU matmul kernel matmul kernel gelu kernel
+Time 55
+Python/PyTorch overhead takes up to 50% of overall latency
+CUDA Graph
+
+=== PAGE 56/82 ===
+Full CUDA Graph
+56
+Q K V
+Attention
+O
+MLP 0
+MLP 1
+Q K V ● We can capture the entire model into a 
+single CUDA graph
+● Pros: Minimal CPU overheads in model 
+execution
+● Cons: Limited flexibility
+○ Static shapes are required
+○ No CPU operations are allowed
+→ Increased development burden
+
+=== PAGE 57/82 ===
+Dynamisms in LLM Inference
+● Dynamic scheduling
+○ The model needs to handle an arbitrary mix of prefills and decodes in the same batch
+● Kernel heuristics
+○ E.g., Cascade Attention
+○ Rely on run-time heuristics that cannot be predetermined ahead of time
+● CPU offloading
+○ Requires CPU operations during the model execution
+57Ye et al., “Cascade Inference: Memory Bandwidth Efficient Shared Prefix Batch Decodingˮ
+With full CUDA graph, our options were either
+● Abandon CUDA graph and use PyTorch eager (sacrificing performance), or
+● Develop a special GPU kernel to work around the issue (sacrificing simplicity)
+
+=== PAGE 58/82 ===
+Our solution: Piecewise CUDA Graphs
+58
+Q K V
+Attention
+O
+MLP 0
+MLP 1
+Q K V
+Token-wise Operations
+Stateless & Easy to deal with)
+Token-wise Operations
+Stateless & Easy to deal with)
+Dynamic & Stateful & Complex
+
+=== PAGE 59/82 ===
+Our solution: Piecewise CUDA Graphs
+59
+Q K V
+Attention
+O
+MLP 0
+MLP 1
+Q K V
+CUDA graph N
+CUDA graph N1
+PyTorch Eager
+Graph split using 
+torch.compile
+
+=== PAGE 60/82 ===
+Full vs. Piecewise CUDA graphs
+CPU
+GPU matmul kernel matmul kernel gelu kernel
+Time
+60
+CUDA Graph N1
+Attention
+matmul
+kernel
+matmul
+kernel
+gelu
+kernel
+CUDA Graph NPytorch Eager
+CPU
+GPU matmul kernel matmul kernel gelu kernel
+Time
+Full CUDA graph
+matmul
+kernel
+matmul
+kernel
+gelu
+kernel
+(specialized)
+attn kernel
+(off-the-shelf)
+attn kernel
+
+=== PAGE 61/82 ===
+Piecewise CUDA Graphs
+61
+Q K V
+Attention
+O
+MLP 0
+MLP 1
+Q K V ● Split the model into pieces
+○ Runs the attention op in eager-mode PyTorch
+○ Runs other ops with CUDA graphs
+● Pros: High flexibility in implementing the 
+attention op
+○ No restriction on shapes
+○ Any CPU operations are allowed at runtime
+● Cons: CPU overheads in the attention op could 
+potentially be a performance bottleneck
+
+=== PAGE 62/82 ===
+Performance: Full vs. Piecewise CUDA Graphs
+62*Input len: 4K, Output len: 50, Batch size: 1, H100 GPU
+● 639% faster than PyTorch eager
+● 27% slower than full CUDA graph (in the worst case)
+○ 02% slower than full CUDA graph for batch size >= 8
+
+=== PAGE 63/82 ===
+How does vLLM optimize LLM inference?
+1. Minimizing CPU overheads
+2. Efficient GPU kernels
+3. Model parallelisms
+4. Efficient memory management & caching
+63
+
+=== PAGE 64/82 ===
+GPU Kernels in vLLM
+● For complex or performance-critical kernels, vLLM leverages FlashInfer 
+or other libraries
+○ vLLM provides AttentionBackend  and FusedMoE  abstractions to plug in different 
+kernel implementations
+● For memory-bound kernels (e.g., RMS norm, RoPE, vLLM either
+○ Uses torch.compile  to automatically fuse and generate kernels
+○ Or, manually implements fused kernels
+64
+
+=== PAGE 65/82 ===
+Example: DeepSeek V3.2
+65
+
+=== PAGE 66/82 ===
+Example: DeepSeek V3.2
+66
+
+=== PAGE 67/82 ===
+Example: DeepSeek V3.2 (fused)
+67
+
+=== PAGE 68/82 ===
+How does vLLM optimize LLM inference?
+1. Minimizing CPU overheads
+2. Efficient GPU kernels
+3. Model parallelisms
+4. Efficient memory management & caching
+68
+
+=== PAGE 69/82 ===
+Why do we need model parallelism?
+● Models are getting bigger
+○ Kimi K 2.5 has 1 T parameters 600 GB after quantization)
+○ B200 GPU 285 GB HBM
+○ Memory is not only used for parameters. Activations and KV cache also takes memory.
+● Use more GPUs to multiple the FLOPS and bandwidth
+○ Reduce serving latency
+○ Increase serving throughput
+69
+
+=== PAGE 70/82 ===
+Things to consider for parallelism
+● Theoretically, all tensors can be arbitrarily distributed and all dimensions of 
+all tensors can be sharded.
+● Goal 1: Minimize communication overhead
+○ Limit the number of bytes transferred
+○ Hide the overhead via overlapping with computation
+○ Network is also heterogeneous 
+■ Latest NVLink: 1.8TB/s
+■ Infiniband: 50GB/s
+● Goal 2: Minimize load imbalance 
+○ A system is often bottlenecked by the slowest component
+70
+
+=== PAGE 71/82 ===
+Data parallelism
+● Replicated engines
+● A load-balancer routes different requests to 
+different engines based on
+○ Engine load
+○ KV cache memory usage
+○ (Prefix) Caching
+👍
+ No communication between engines
+👎
+ No parameter memory saving
+👎
+ No reduction in latency
+Engine 1
+Engine 2
+Requests
+71
+
+=== PAGE 72/82 ===
+Tensor parallelism
+● Partition the weights in the linear 
+layers
+👍
+ Reduce the serving latency if the 
+network is fast
+👍
+ KV Cache can also be partitioned
+👎
+ Heavy communication. Often require 
+NVLink to work effectively.
+👎
+ Limited by the number of KV heads
+Image source: https://www.titanml.co/resources/harmonizing-multi-gpus-efficient-scaling-of-llm-inference  
+72
+
+=== PAGE 73/82 ===
+Expert parallelism
+● Distribute different experts to 
+different nodes
+👍
+ Friendly for GPU kernels
+👍
+ Smaller communication than TP
+👎
+ Only apply for MoE layers. Attention 
+needs other parallelism (e.g., DP.
+👎
+ Load imbalance
+Image source: https://research.google/blog/mixture-of-experts-with-expert-choice-routing/ 
+73
+
+=== PAGE 74/82 ===
+Context parallelism
+● Extension of DP to subsequences of a 
+single long sequence
+● Communicate Qs or KVs across 
+different shards
+👍
+ Parallelize the sequence dimension 
+for very long sequences. Balance the 
+KV Cache across shards
+👎
+ No parameter memory saving
+👎
+ For sampling one request, only one 
+GPU will be running. Require 
+balancing requests loads.
+Image source: https://coconut-mode.com/posts/ring-attention/ 
+74
+
+=== PAGE 75/82 ===
+Pipeline parallelism
+● Distribute the layers to different GPUs 
+and pipeline the execution across 
+devices
+👍
+ Lowest communication overhead
+👎
+ Increased latency
+👎
+ Load imbalance between stages
+Device 1
+Device 2
+Device N-1
+Device N
+Layer 1
+Layer 2
+Layer N-1
+Layer N
+… 
+Output
+Input
+75
+
+=== PAGE 76/82 ===
+Prefill Disaggregation PD
+76
+Engine
+Routing Layer
+Engine
+Engine
+Engine
+Engine
+Engine
+Engine
+Engine
+Prefill Workers Decode Workers
+KV Cache
+● Why PD?
+○ More controllable TTFT & TPOT
+○ Optimize prefill & decode independently
+● Routing backends
+○ vLLM Router, NVIDIA Dynamo, llm-d, Ray 
+Serve LLM
+● NIXL for KV cache transfer
+
+=== PAGE 77/82 ===
+Mixed Parallelism
+77
+
+=== PAGE 78/82 ===
+Case Study: Kimi K2.5 (NVFP4)
+78
+Low Latency
+Non-PD, TEP 4
+High Throughput
+P: 10xDEP 4 GPUs
+D: 1xDEP 24 GPUs
+8K input & 1K output, GB200
+
+=== PAGE 79/82 ===
+How does vLLM optimize LLM inference?
+1. Minimizing CPU overheads
+2. Efficient GPU kernels
+3. Model parallelisms
+4. Efficient memory management & caching
+79
+
+=== PAGE 80/82 ===
+Hybrid Memory Allocator
+80
+Sliding Window Attention
+Full Attention
+Sliding Window Attention
+Full Attention
+Sliding Window Attention
+Full Attention
+Gated DeltaNet
+Full Attention
+Gated DeltaNet
+Gated DeltaNet
+Gated DeltaNet
+Gated DeltaNet
+GPTOSS Qwen 3.5
+● Modern LLMs use hybrid 
+architecture (full attention + X) for 
+efficient long context support
+● How to manage the KV cache for the 
+hybrid models?
+○ A straightforward solution is 
+static partitioning
+○ However, it could cause severe 
+memory fragmentation
+
+=== PAGE 81/82 ===
+Hybrid Memory Allocator (contʼd)
+● vLLM uses dynamic partitioning to flexibly utilize all available memory
+● vLLM adjusts the allocation granularity (“block sizesˮ) to minimize 
+memory fragmentation
+● 012% memory waste for all OSS models
+81
+Full Attention Allocator
+Shared Memory Pool
+for KV Cache
+Gated DeltaNet Allocator
+“Allocate a sequenceˮ“Allocate 1024 tokensˮ
+
+=== PAGE 82/82 ===
+Summary
+● vLLM provides a clean core that modularizes models and enables 
+various features with zero CPU overhead
+● vLLM provides full-stack performance optimizations for state-of-the-art 
+models from kernels to model parallelisms
+82
+vllm.ai
+slack.vllm.ai
+x.com/vllm_project
+inferact.ai

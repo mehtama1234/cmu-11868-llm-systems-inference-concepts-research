@@ -1,0 +1,614 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-26-dynamo-vikram_mailthody-0ddbeb69382d5c168b6d4636a82185d0.pdf
+
+=== PAGE 1/46 ===
+Inference at Scale: Opportunities and 
+challenges
+Vikram Sharma Mailthody
+Sr. Research Scientist, NVIDIA Research
+
+=== PAGE 2/46 ===
+Vikram Sharma Mailthody
+The views expressed in the content belong to 
+me and my collaborators, not NVIDIA, its 
+affiliates, or employees
+Disclaimer
+
+=== PAGE 3/46 ===
+Lecture Overview
+• Vacuums to tokens 
+• Intro to modern day AI datacenters 
+• AI factories
+• Datacenter architecture
+• System architecture 
+• Open challenges
+• AI inference 
+• How it works 
+• KV caching
+• Inference at scale using Dynamo
+• Aggregated approach
+• Disaggregated Inference
+• KV aware router, Planner, and others
+• Open challenges
+• Fault tolerance 
+• Load balancing
+Credits:  Wen-mei Hwu, Junda Chen
+
+=== PAGE 4/46 ===
+AI Today
+Vacuums to tokens in <122 days ☺
+
+=== PAGE 5/46 ===
+xAI 100K Cluster → 200K soon
+>150MW Datacenter 
+xAI
+Electric substation
+
+=== PAGE 6/46 ===
+AI factory - xAI 100K Cluster → 200K → ???
+4 data halls, each data hall is 25K GPUs, liquid cooled racks, each rack with 64 GPUs
+*Figure for illustration purposes only and is not accurate
+NetworkingNetworking
+GeneratorsTesla Megapack power banksCooling System
+Power grid
+Power 
+generation
+https://www.servethehome.com/inside-100000-nvidia-gpu-xai-colossus-cluster-supermicro-helped-build-for-elon-musk/
+DGXH100 with 8 GPU
+4 to 8
+DGXH100
+Per rack
+
+=== PAGE 7/46 ===
+AI Success 
+Industry transformation is happening
+Chatbots
+Self driving cars
+https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai#/
+
+=== PAGE 8/46 ===
+AI Flops outpacing Moore’s law
+4.2X flops growth per year for LLM models. What about inference needs???
+https://epochai.org/blog/compute-trends 
+GPUs
+
+=== PAGE 9/46 ===
+Power is THE primary limiter for AI training beyond 2030
+Need to invest in power efficiency AND revamping power generation and delivery
+https://epochai.org/blog/can-ai-scaling-continue-through-2030
+
+=== PAGE 10/46 ===
+NVL72 GB200 Pods
+For power efficiency and higher performance
+
+=== PAGE 11/46 ===
+AI Inference
+
+=== PAGE 12/46 ===
+AI Inference
+Different beast compared to AI Training
+Central coordinator or 
+master node based single 
+job execution
+LLM Training
+Parallelism strategies 
+Failure and resiliency
+Weak and strong scaling
+Topology awareness
+Preprocessing data
+Optimizers
+….
+
+=== PAGE 13/46 ===
+AI Inference
+Different beast compared to AI Training
+Central coordinator or 
+master node based single 
+job execution
+LLM Training
+Several small jobs with rapid 
+scale up and down 
+requirements
+LLM Inference
+Parallelism strategies 
+Failure and resiliency
+Weak and strong scaling
+Topology awareness
+Preprocessing data
+Optimizers
+….
+
+=== PAGE 14/46 ===
+AI Inference
+Different beast compared to AI Training
+• Unique challenges and lot of pending optimizations in both stack
+Central coordinator or 
+master node based single 
+job execution
+LLM Training
+Several small jobs with rapid 
+scale up and down 
+requirements
+LLM Inference
+Inflight batching 
+KV cache optimization 
+Quantization 
+Parallelism strategies
+User-defined scheduling
+…
+Parallelism strategies 
+Failure and resiliency
+Weak and strong scaling
+Topology awareness
+Preprocessing data
+Optimizers
+….
+
+=== PAGE 15/46 ===
+AI Inference
+Different beast compared to AI Training
+• Unique challenges and lot of pending optimizations in both stack
+Central coordinator or 
+master node based single 
+job execution
+LLM Training
+P D
+P D
+Several small jobs with rapid 
+scale up and down 
+requirements
+LLM Inference
+Inflight batching 
+KV cache optimization 
+Quantization 
+Parallelism strategies
+User-defined scheduling
+…
+Parallelism strategies 
+Failure and resiliency
+Weak and strong scaling
+Topology awareness
+Preprocessing data
+Optimizers
+….
+
+=== PAGE 16/46 ===
+LLM Inference
+Typical workflow of LLM inference
+• System prompts are instructions to language model that constraints the output generation in a specified manner
+• System prompts are common across several user prompts (from the same user or different set of users)
+• Input prompt = system + user prompt and can consume even upto 32K tokens.
+• Trend is towards longer prompts with ”prompt rules” → leads to better quality response from the model.  
+• Input prompt processing accounts for a significant-to-dominant fraction of the overall processing time
+LLM
+System Prompt
+User Prompt
+You are an AI programming assistant, an 
+expert CUDA programmer. You must refuse 
+to discuss your opinions. You must respond 
+with comments on steps taken…
+Write a CUDA device function for designing 
+fast seq lock between several CUDA 
+threads. Use C++ relaxed memory 
+ordering. 
+Output
+Certainly! Below is an example of a CUDA 
+device function that implements a fast 
+sequential lock mechanism using C++ relaxed 
+memory ordering …
+Input Prompt
+
+=== PAGE 17/46 ===
+LLM Inference
+You are CUDA expert. Write a CUDA program for vectorAdd. Certainly! Here is the …
+System Prompt
+Input Prompt Output
+First output token
+Dependency
+𝑃 𝑥 = 𝑃 𝑥1 . 𝑃 𝑥2|𝑥1 … 𝑃 𝑥𝑛|𝑥1, … 𝑥𝑛−1
+Autoregressive decomposition
+𝑃 𝑥𝑛+𝑡+1||𝑥1, … 𝑥𝑛+𝑡
+Each output token depends on 
+previous generated token
+Prefill - Matrix multiplication Decode - Matrix-vector multiplication
+
+=== PAGE 18/46 ===
+Transformer Computation
+Credits: PMPP textbook v5.0 (yet to be released)
+
+=== PAGE 19/46 ===
+Next token prediction
+Credits: PMPP textbook v5.0 (yet to be released)
+
+=== PAGE 20/46 ===
+Transformer Computation
+• Five matrix multiplications are performed in 
+each transformer layer
+• Seq len (N) can grow to millions
+• GEMM becomes expensive
+• Observation: 
+• one additional row in the input matrix 𝑋 
+from one iteration of the decoding phase to 
+the next
+• Avoid repeating the computation exploiting 
+GEMM property
+Credits: PMPP textbook v5.0 (yet to be released)
+
+=== PAGE 21/46 ===
+Transformer Computation
+• Five matrix multiplications are performed in 
+each transformer layer
+• Seq len (N) can grow to millions
+• GEMM becomes expensive
+• Observation: 
+• one additional row in the input matrix 𝑋 
+from one iteration of the decoding phase to 
+the next
+• Avoid repeating the computation exploiting 
+GEMM property
+Credits: PMPP textbook v5.0 (yet to be released)
+
+=== PAGE 22/46 ===
+KV Caching
+Credits: PMPP textbook v5.0 (yet to be released)
+• Reusing the computation saves a lot of 
+compute at the cost of memory 
+• We move from GEMM → GEMV
+• Compute → memory bound
+• But memory needs to be allocated and 
+managed efficiently 
+• PagedAttention (vLLM)  
+• RadixAttention (SGLang) across requests
+
+=== PAGE 23/46 ===
+LLM Inference Framework
+An example using SGLang
+https
+Tokenizer Scheduler
+Model 
+cache
+Mem 
+manager
+Radix tree 
+based KV 
+metadata
+KV datablocks
+Detokenizer
+GPUs
+API server (entry point)
+Replication unit
+Naïve K8s based 
+autoscaling approach
+
+=== PAGE 24/46 ===
+Good Model != Success
+Good Model + Good System == Success
+
+=== PAGE 25/46 ===
+Applications have Diverse SLO
+TTFT = Time for First Token, TPOT = Time Per Output Token
+Credits: Junda Chen
+
+=== PAGE 26/46 ===
+Measure Serving Cost
+Throughput = # Requests / sec
+≈ 
+  per request
+Throughput as a proxy of dollar per request
+Credits: Junda Chen
+Jensen, GTC’25
+
+=== PAGE 27/46 ===
+Measure Serving Cost
+Throughput = # Requests / sec
+≈ 
+  per request
+Throughput as a proxy of dollar per request
+Goodput      = # Requests / sec satisfying the SLO constraint
+≈ 
+  per good request
+Credits: Junda Chen
+Jensen, GTC’25
+
+=== PAGE 28/46 ===
+Pareto Curve
+High throughput
+e.g. Post training
+Low latency
+e.g. autocompletion
+https://developer.nvidia.com/blog/nvidia-blackwell-leads-on-new-semianalysis-inferencemax-benchmarks/
+
+=== PAGE 29/46 ===
+How would you build an inference service at scale?
+
+=== PAGE 30/46 ===
+Challenges Serving AI Inference at scale
+• Need to vary the parallelism strategy for hitting performance SLAs 
+• Multiple requests with varying degrees of ISL/OSLs
+• Some doing multiturn
+• Some from agents
+• Heterogenous hardware 
+• Different generations and across platforms
+• Need for fault tolerance
+• Multiple models to serve
+• AI factory TCO is key at scale
+• Optimize for goodput
+• Optimize for power
+• Optimize for maximizing KV cache hit rate
+• …
+ Source: Semianalysis OCP’25
+
+=== PAGE 31/46 ===
+LLM Deployments in 2025
+Scale Never Seen Before
+Users + UX
+Fast tokens served = 
+Revenue generated
+Deployment Constraints
+HW availability, power, 
+rack space, cooling…
+Output Length
+Reasoning, Agentic 
+Workflows…
+Input Length
+1M+ with RAG, Video 
+understanding, Code…
+Model Size
+O(100B) – O(1T) 
+parameters
+
+=== PAGE 32/46 ===
+NVIDIA Dynamo: Distributed Inference At Scale
+Systematic approach to AI inference at scale
+Scheduling
+Data
+Transfer
+Memory 
+Management
+Disaggregated
+Serving
+Supports all 
+inference engines
+System level optimization
+Modular Components
+Production grade serving
+
+=== PAGE 33/46 ===
+NVIDIA Dynamo: Distributed Inference At Scale
+Modular design, independently scalable yet highly efficient
+
+=== PAGE 34/46 ===
+Scale prefill & decode independently 
+on separate GPUs
+Apply suitable parallelism for prefill and decode 
+separately
+PrefillPrefillPrefill
+Disaggregated serving
+KV
+Cache
+Prefill
+Compute 
+bound
+Decode
+Memory bound
+Prefill
+≠
+DecodeDecode
+
+=== PAGE 35/46 ===
+Why do Disaggregated Serving?
+Q1. Prefill and decode interference. Q2. Resource and Parallelism Coupling
+Credits: Junda Chen from DistServe. Some figures from Splitwise
+
+=== PAGE 36/46 ===
+Implementing Disaggregated Serving
+• Good proxy example for learning
+• https://docs.vllm.ai/en/latest/examples/online_serving/disaggregated_serving/
+•  Use for production
+• https://github.com/ai-
+dynamo/dynamo/blob/main/examples/backends/vllm/deploy/disagg_kvbm_2p2d.yaml 
+Disaggregated Inference is one feature of Dynamo
+At scale inference needs solving the AI factory TCO optimization problem
+
+=== PAGE 37/46 ===
+Scheduling
+KV aware routing archives 2X TTFT, 1.5X TPOT and 1.6X TPS for Qwen3 480B at Baseten
+Router
+Worker
+Worker
+Worker
+Router
+KV
+load
+KV
+load
+KV
+load
+KV hit
+rate = 20%
+KV hit
+rate = 50%
+KV hit
+rate = 90%
+2x  faster
+1.5x faster
+1.6x more
+https://www.baseten.co/blog/how-baseten-achieved-2x-faster-inference-with-nvidia-dynamo/#qwen3-coder-benchmarks-with-kv-routing
+
+=== PAGE 38/46 ===
+Prefill Prefill Prefill 
+Online perf optimizer 
+LLM traffic can change rapidly 
+Prefill Decode 
+Planner autoscales in real time w.r.t SLA (TTFT & TPOT)
+Scaling logic 
+Interpolator
+With profiler infoInitial profiling
+Load Predictor
+ARIMA/Prophet
+Metrics Collection
+TTFT/ITL 
+Alibaba ACK
+80% reduction in TTFT
+With 5% less GPUs 
+Based on performance benchmarks presented by Alibaba at APSARA conference on 2025.09.24. 
+Source: https://yunqi.aliyun.com/2025/session?agendaId=6062  at 2 hr 50 min mark
+Offline                                              Online
+
+=== PAGE 39/46 ===
+Offline Perf Configurator
+aiconfigurator cli 
+--model QWEN3_32B
+    --total_gpus 32
+    --system h200_sxm
+    --isl 4000
+--osl 500
+--ttft 300
+--tpot 10
+AIConfigurator
+● Find best config for disaggregated serving
+● Compare projected perf gain  
+● <1 min using laptop vs 2 days using GPUs
+● Generate yaml to deploy with Dynamo
+● Modular and standalone
+SLA requirements
+
+=== PAGE 40/46 ===
+Memory Management
+Leverage all memory and storage available in the data center
+HBM                  
+Host memory   
+Local SSD            
+Network storage  
+G1
+G2
+G3
+G4
+Use cases
+• Multi-turn conversations
+• Code generation
+• Agent calls
+• Generative recommender
+Disaggregated serving with KV offloading 
+2.2X 
+faster
+TTFT
+
+=== PAGE 41/46 ===
+Backend plugins
+NIXL
+Local Registered 
+Memory Info
+Remote Agent
+Info
+Transfer Agent
+Metadata 
+Handler
+Memory 
+Section
+NIXL cross-node 
+& cross-mem
+buffer list primitive
+NIXL Transfer 
+Handles with repost 
+capability
+South-Bound Backend API
+North-Bound NIXL API
+UCX GDSMoon cake POSIX 3FS Auto detection of best backend 
+or user defined, operating 
+at SOL
+Custom
+Plugin
+…
+
+=== PAGE 42/46 ===
+GroveGap in scaling disaggregation
+sts
+Topology Optimized Dynamic K8 Scheduling
+LeaderWorkerSet
+pod
+pod
+sts
+pod
+pod
+pod
+sts
+pod
+pod
+pod
+sts
+pod
+PodClique A
+(replicas=2, min=1)
+PodClique B
+(replicas=1, min=1)
+PodClique B
+(replicas=3, min=1)
+PodClique B
+(replicas=1, min=1)
+PodClique B
+(replicas=3, min=1)
+ScalingGroup “Prefill”
+(replicas=1, min =1)
+ScalingGroup “Decode”
+(replicas=1, min =1)
+
+=== PAGE 43/46 ===
+Fault tolerance
+Ensure detection, resilience, and recovery 
+Frontend + Router
+Frontend + Router
+Prefill Worker
+Decode Worker
+Decode Worker
+Decode Worker
+Prefill Worker
+Prefill Worker Prefill Worker
+Prefill Worker Prefill Worker
+Prefill Worker Prefill Worker
+Client
+Request cancellation
+Cancel request to avoid 
+computation
+High availability
+Automatic restart with shared 
+router state
+Request migration
+Migrate partial response at token 
+level to avoid Decode
+
+=== PAGE 44/46 ===
+Challenges and opportunities
+• We are barely at the start of large-scale AI inference deployment
+• Heterogenous model deployment is least explored at scale 
+• End to end agentic tasks need multiple models to closely exist together for performing the task
+• KV cache and other efficiency management 
+• Fast data transfer mechanism 
+• Fault tolerance and performance measurement tools for inference at scale do not exist
+• AIPerf – a stab at performance measurement at scale from API standpoint of view
+• Agentic performance modelling? 
+• Multimodal performance characterization?
+• Fault injection frameworks for inference? 
+• Dynamo is working towards building something here but it is quite a task itself
+• Speculative decoding, diffusion-based reasoning model, … all open for exploration
+• Enterprise RAG with CAG (cache augmented generation) at scale is unsolved issue 
+• How to evolve the stack fast with rapid innovations in model development? 
+• …
+
+=== PAGE 45/46 ===
+Conclusions
+• AI inference is unsolved problem, and you can contribute and learn with us!
+• https://github.com/ai-dynamo/dynamo  (
+ )
+• Join the discord group: https://discord.com/invite/D92uqZRjCZ 
+• Getting started with Dynamo: https://www.youtube.com/watch?v=1bRmskFCnqY 
+• Disaggregated inference demo: https://www.youtube.com/watch?v=_UDJy_5_Czw 
+• KV Aware router demo: https://www.youtube.com/watch?v=PRCZZKQirN8 
+• AIConfigurator demo: https://www.youtube.com/watch?v=KuZXeol0fKk 
+# Create a virtual environment and activate it
+uv venv venv
+source venv/bin/activate 
+# Install Dynamo from PyPI (choose one backend extra)
+uv pip install "ai-dynamo[sglang]==0.6.1"  # or [vllm], [trtllm]
+
+=== PAGE 46/46 ===
+

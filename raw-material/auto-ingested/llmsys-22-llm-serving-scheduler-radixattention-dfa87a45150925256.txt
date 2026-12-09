@@ -1,0 +1,501 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-22-llm-serving-scheduler-radixattention-dfa87a4515092525676277a85bc4425d.pdf
+
+=== PAGE 1/47 ===
+Design of Efficient LLM 
+Inference Server
+Lei Li
+
+=== PAGE 2/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+2
+Outline
+
+=== PAGE 3/47 ===
+LLM Serving
+3
+LLM 
+Server
+user
+Memory
+(session 
+data)
+Backend 
+Computing 
+Engine
+200 million DAU
+2.5 billion prompt daily
+30k reqs/s
+
+=== PAGE 4/47 ===
+LLM Serving Pattern
+4
+Prompt1User1
+LLM Answer1
+Multi-user Single Round Generation
+Different users may issue same prompts
+Prompt2User2
+LLM Answer2
+
+=== PAGE 5/47 ===
+LLM Serving Pattern
+5
+Prompt 1User
+LLM Answer 1
+Prompt 2
+Answer 2
+Prompt 3
+Answer 3
+Multi-round Chat
+Should LLM server keep the user chat history in GPU 
+memory and wait for next turn?
+
+=== PAGE 6/47 ===
+LLM Serving Pattern
+6
+Multi-Generation
+PromptUser
+LLM Answer 1
+Answer 2
+Answer 3
+Execute the LLM generation three times?
+Prompt w/ in-context examplesUser
+LLM Answer 1
+Answer 2
+Answer 3
+
+=== PAGE 7/47 ===
+• Maintain multi-user chat sessions
+• Handle massive user requests at one time
+o varying sequence generation lengths
+o requests with common prompt prefix
+• Optimizing for Throughput and Latency
+• Utilize heterogeneous devices (CPU/GPU)
+• Examples: ORCA, SGLang, vLLM
+7
+Design Goals of Efficient LLM Server
+
+=== PAGE 8/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+8
+Outline
+
+=== PAGE 9/47 ===
+LLM Server Architecture
+9
+OpenAI-compatible API
+Native generation API
+Structured language 
+frontend
+Client API
+LLM Server
+FastAPI Server 
+Tokenizer
+Scheduler Model Worker
+Memory pool
+Radix tree cache 
+Attention backendDetokenizer
+Lightweight and customizable codebase in Python/PyTorch
+SGLang / vLLM share similar arch
+Request 
+Queue
+
+=== PAGE 10/47 ===
+1. Receive input messages
+2. Stream model outputs
+3. Check the stop conditions
+4. Reorder requests and prepare a batch
+5. Allocate memory for the next batch and running batch
+10
+LLM Request Scheduler
+while True:
+ recv_reqs = recv_requests()
+ process_input_requests(recv_reqs)
+ batch = get_next_batch_to_run()
+ result = run_batch(batch)
+ process_batch_result(batch, result)
+
+=== PAGE 11/47 ===
+11
+Server 
+scheduler 
+example
+
+=== PAGE 12/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+12
+Outline
+
+=== PAGE 13/47 ===
+• A Request Batch may lead to different lengths.
+• Naïve implementation needs to wait for the longest seq
+13
+Serving Challenge: Waiting for Longest Gen
+prefill decode prefill decode
+
+=== PAGE 14/47 ===
+• Iteration-level: at each iteration (i.e. each token generation 
+step) schedule new request whenever one request finishes 
+in a batch
+14
+Serving with Continuous Batching
+ORCA: A Distributed Serving System for Transformer-Based Generative Models. Yu et al. OSDI 2022
+prefill decode prefill decode prefill
+
+=== PAGE 15/47 ===
+• Selectively batch all non-attention operations (linear, layer 
+norm, GeLU, etc)
+15
+Serving with Selective Batching
+prefill is grouped 
+into one step Executed by Attention Engine (e.g. PagedAttention)
+ORCA: A Distributed Serving System for Transformer-Based Generative Models. Yu et al. OSDI 2022
+BatchedBatched
+
+=== PAGE 16/47 ===
+• get_next_batch_to_run()
+o if finishing prefill: moving the completed prefill to decode batch
+o if new prefill request: get_new_batch_prefill
+▪ takes a new request, depending on the available spot in batch, and 
+waiting queue of requests (calculating the priority of requests), then 
+addPrefill
+o if no new prefill: continue the decode update_running_batch()
+▪ check_decode_mem: is there enough GPU memory for running
+– yes ➔ prepare_for_decode, reduce new_token_ratio
+– no => batch.retract_decode, increase new_token_ratio, put the req back to 
+prefill_waiting_list
+o process_batch_result: check if any req is complete. free the kv 
+cache (only reference, not actually free mem) 16
+Inside Scheduler of SGLang
+
+=== PAGE 17/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+17
+Outline
+
+=== PAGE 18/47 ===
+• Standard NN inference only stores the current layer’s 
+output, but do not store all intermediate results for each 
+layer
+• This is ok for LSTM/RNN, but it is increasingly slower for 
+Transformer inference – generating each next token would 
+require all previous keys and values for each Transformer 
+layer.
+• Store all keys, values for each layer in GPU memory ➔ KV 
+Cache 18
+KV Cache Management
+
+=== PAGE 19/47 ===
+KV Cache Management
+19The red fox sits
+Q K V
+ Q K V
+ Q K V
+ Q K V
+Q K V
+ Q K V
+ Q K V
+ Q K V
+Layer1
+Layer2
+KV Cache
+The red fox
+Att
+= Softmax(𝑞 ∙ 𝐾𝑇) ∙ 𝑉
+
+=== PAGE 20/47 ===
+• LLaMA3 70B
+o 80 Transformer layers
+o dimension: 8192
+o per token KV uses 2.5MB (stored in FP32)
+o context length 8k => 20GB per user request
+20
+KV Cache take large memory!
+
+=== PAGE 21/47 ===
+• KV mem pointers are stored in a radix tree (i.e. prefix tree)
+o each edge is a string
+o each node contains memory pointers of KVs
+o the whole path’s string represent the prefix
+• Retrieve KV cache for a prompt string
+o lookup a prompt string’s longest prefix from the radix tree: very 
+fast by matching the edge
+o returns: number of tokens in prefix matched, the matched node 
+21
+Managing KV Cache with RadixAttention
+
+=== PAGE 22/47 ===
+Radix Tree
+22
+“you are an 
+assistant.”“the red fox”
+“what is”
+“please”
+“translate”
+“the 
+weather” “jellyfish”
+each edge is a string
+the whole path’s string represent 
+the prefix
+
+=== PAGE 23/47 ===
+Radix Tree for KV Cache Management
+23
+“you are an 
+assistant.”“the red fox”
+“what is”
+“please”
+“translate”
+“the 
+weather” “jellyfish”
+RadixTree is maintained in CPU
+each edge is a string
+the whole path’s string 
+represent the prefix
+node points to the GPU memory 
+storing the KVs on the edge
+KV in GPU mem
+“you are an 
+assistant.”
+“translate”
+
+=== PAGE 24/47 ===
+Radix Tree for KV Cache Management
+24
+“you are an 
+assistant.”“the red fox”
+“what is”
+“please”
+“translate”
+“the 
+weather” “jellyfish”
+each edge is a string
+the whole path’s string 
+represent the prefix
+node points to the GPU 
+memory storing the KVs on 
+the edge
+KV in GPU mem
+“you are an 
+assistant.”
+“translate”
+
+=== PAGE 25/47 ===
+Add KV for New Request Radix Tree
+25
+
+=== PAGE 26/47 ===
+Add KVs for Next Round User Input in Chat
+26
+
+=== PAGE 27/47 ===
+Node Split and Add for a new user’s request 
+27
+node split
+
+=== PAGE 28/47 ===
+Node Eviction after next round of input
+28
+least used KV nodes are evicted from GPU Cache if over flow
+
+=== PAGE 29/47 ===
+Add KV for User Request with In-context 
+Examples
+29
+
+=== PAGE 30/47 ===
+Add KV for User Request with In-context 
+Examples
+30
+
+=== PAGE 31/47 ===
+KV Eviction after next round of prior user 
+session
+31
+least used KV nodes are evicted from GPU Cache if over flow
+
+=== PAGE 32/47 ===
+Next round of In-context Prompt – Evicting 
+KVs
+32
+least used KV nodes are evicted from GPU Cache if over flow
+
+=== PAGE 33/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+33
+Outline
+
+=== PAGE 34/47 ===
+1. Receive input messages
+2. Stream model outputs
+3. Check the stop conditions
+4. Maintaining radix tree and request reorder
+5. Allocate memory for the next batch
+34
+Scheduler with RadixAttention
+while True:
+ recv_reqs = recv_requests()
+ process_input_requests(recv_reqs)
+ batch = get_next_batch_to_run()
+ result = run_batch(batch)
+ process_batch_result(batch, result)
+
+=== PAGE 35/47 ===
+• For requests in the queue, sort the requests according to 
+matched prefix length (to maximize the KV cache hit)
+• Hit rate: 
+#𝑐𝑎𝑐ℎ𝑒𝑑 𝑡𝑜𝑘𝑒𝑛𝑠
+#𝑡𝑜𝑡𝑎𝑙 𝑝𝑟𝑜𝑚𝑝𝑡 𝑡𝑜𝑘𝑒𝑛𝑠
+35
+KV Cache-aware Scheduler with RadixAttention
+
+=== PAGE 36/47 ===
+• Maintain KV-Caches on multiple worker nodes
+36
+Cache-aware Load Balancer
+
+=== PAGE 37/47 ===
+• Predict prefix KV cache hit rates on workers
+• Select those with the highest match rates.
+37
+Cache-aware Load Balancer
+
+=== PAGE 38/47 ===
+Cache-aware Load Balancer
+38
+Round robin Cache aware
+load balancer
+Throughput (token/s) 82665 158596
+Cache hit rate 20% 75%
+Prefix 1
+Prefix 2
+Replica 1, 
+replica 2
+Replica 3, 
+replica 4
+
+=== PAGE 39/47 ===
+• Overview of LLM Inference Server 
+• LLM Request Scheduler 
+• Scheduler with Continuous Batching
+• KV Cache Management with RadixAttention
+• Cache-aware scheduling and load balancing
+• Zero-overhead scheduler and worker
+39
+Outline
+
+=== PAGE 40/47 ===
+CPU Overhead with Scheduler
+40
+Ideal case: full GPU usage, eliminate CPU overhead
+
+=== PAGE 41/47 ===
+Overlap CPU scheduler and GPU worker
+41
+Scheduler
+Model Worker
+Scheduler
+Model Worker
+Scheduler
+Model Worker
+Scheduler
+Model Worker
+Scheduler
+Model Worker Model Worker
+Scheduler
+Blocking
+Scheduler
+Overlapped
+Scheduler
+Jobs of the CPU scheduler
+• Receive input messages
+• Stream model outputs
+• Check the stop conditions
+• Maintaining radix tree and run prefix matching
+• Allocate memory for the next batch
+Ideas
+• Resolve the dependency by delaying the 
+stop condition check
+• Use CUDA events and streams to do fine-
+grained scheduling
+NanoFlow: Towards Optimal Large Language Model Serving Throughput. Kan Zhu et al.
+
+=== PAGE 42/47 ===
+42
+Zero-overhead CPU scheduling
+
+=== PAGE 43/47 ===
+Increased Performance of Scheduler-worker 
+Overlapping
+43
+1.3x faster than 
+SOTA OSS 
+baseline
+
+=== PAGE 44/47 ===
+44
+Full Execution Flow on SGLang
+                 
+ ser  lient
+ astA   Ser er
+ o eni er ana er
+ eto eni er ana er
+         
+pro ess input requests
+ et ne t  at   to run
+run  at  
+pro ess  at   result
+                
+ p odel or er
+ odel unner
+ odel
+Attention a  end
+
+=== PAGE 45/47 ===
+45
+Additional Features of LLM Server
+1. Speculative Decoding (SpecForge)
+2. Efficient Constraint Decoding (XGrammar)
+3. Expert Parallelism: DeepEP
+4. Model-specific Support: MLA
+
+=== PAGE 46/47 ===
+1. Basic LLM Request Scheduler 
+2. Continuous Batching
+o handling requests with varying lengths
+3. KV Cache Management with RadixAttention
+o using radix tree to maintain KVs based on prompt prefix
+4. Cache-aware scheduling and load balancing
+5. Reducing overhead by overlap scheduling and worker 
+compute
+46
+Summary of LLM Serving
+
+=== PAGE 47/47 ===
+• on canvas
+47
+Quiz

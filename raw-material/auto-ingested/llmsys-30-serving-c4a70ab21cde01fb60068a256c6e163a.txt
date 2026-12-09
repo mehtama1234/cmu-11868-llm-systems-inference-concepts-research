@@ -1,0 +1,343 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.pdf
+
+=== PAGE 1/49 ===
+11868 LLM Systems
+LLM Serving
+Lei Li
+1
+
+=== PAGE 2/49 ===
+1.Architectures for LLM Applications
+2.Frameworks for LLM Serving
+2
+Today’s Topic
+
+=== PAGE 3/49 ===
+3
+LLM App Stack
+https://a16z.com/emerging-architectures-for-llm-applications/
+
+=== PAGE 4/49 ===
+4
+LLM App Stack
+1.Data Preprocessing / Embedding
+2.Prompt Construction / Retrieval
+3.Prompt Execution / Inference
+
+=== PAGE 5/49 ===
+5
+1. Data Preprocessing / Embedding
+
+=== PAGE 6/49 ===
+•Data Pipelines
+oInclude loaders, parsers, and preprocessing.
+oE.g. Databricks, Airflow, and Unstructured.
+6
+1. Data Preprocessing / Embedding
+
+=== PAGE 7/49 ===
+•Embedding Model
+oDifferent models have their own advantages.
+oOpenAI: Effective but cheap
+oCohere: Focus more on embeddings
+oHugging Face: Open-source
+oCustomer Embedding: e.g. BERT
+7
+1. Data Preprocessing / Embedding
+
+=== PAGE 8/49 ===
+•Vector Database
+oOffer optimized storage and query capabilities for the unique 
+structure of vector embeddings.
+8
+1. Data Preprocessing / Embedding
+
+=== PAGE 9/49 ===
+•Vector Database
+oPinecone: Fully clound-hosted
+ochroma: Local vector management
+oFaiss: by meta
+oWeaviate: Open-source
+9
+1. Data Preprocessing / Embedding
+
+=== PAGE 10/49 ===
+10
+2. Prompt Construction / Retrieval
+
+=== PAGE 11/49 ===
+•Orchestration (Prompt 
+Optimization/Engineering)
+oAbstract away many of the details of prompt 
+chaining
+oInterface with external APIs
+oRetrieve contextual data from vector 
+databases
+oMaintain memory across multiple LLM calls
+oOutput a prompt, or a series of prompts, to 
+submit to an LLM
+11
+2. Prompt Construction / Retrieval
+
+=== PAGE 12/49 ===
+•Orchestration
+oLlamaIndex: Specially designed for building search and retrieval applications
+oLangChain: A general-purpose framework for a wide variety of applications
+12
+2. Prompt Construction / Retrieval
+
+=== PAGE 13/49 ===
+13
+3. Prompt Execution / Inference
+
+=== PAGE 14/49 ===
+•LLM APIs
+oProprietary APIs: E.g. OpenAI and Anthropic.
+oOpen APIs: E.g. Hugging Face and Replicate.
+oChatGPT: May have unreliable latency for production.
+14
+3. Prompt Execution / Inference
+
+=== PAGE 15/49 ===
+•LLM Hosting
+oGeneral Could : E.g. AWS, GCP, and Azure.
+oOpinionated Cloud: E.g. Databricks, Anyscale, and Mosaic.
+•LLM Cache
+oE.g. Redis, SQLite, and GPTCache.
+•Validation
+oE.g. Guardrails, Rebuff, and Guidance.
+15
+3. Prompt Execution / Inference
+
+=== PAGE 16/49 ===
+•Logging
+oE.g. Weights&Biases, MLflow, and PromptLayer.
+16
+3. Prompt Execution / Inference
+
+=== PAGE 17/49 ===
+•App Hosting
+oVercel: Provide a cloud-native solution
+oSteamship: end-to-end hosting
+oAnyscale and Modal: Host models and Python code in one place
+17
+3. Prompt Execution / Inference
+
+=== PAGE 18/49 ===
+•Can we use AI to perform any 
+task?
+•AutoGPT
+oLet an LLM-based AI agent 
+decide what to do, while feeding 
+its results back into the prompt.
+oThis allows the program to 
+iteratively and incrementally work 
+towards its objective.
+18
+Build App Autonomously with AI Agent
+
+=== PAGE 19/49 ===
+1.Architectures for LLM Applications
+2.Frameworks for LLM Serving
+19
+Today’s Topic
+
+=== PAGE 20/49 ===
+•In this lecture:
+oNVIDIA Triton + LightSeq/TensorRT-LLM
+oText Generation Inference
+oOpenLLM
+oMLC LLM
+oLightLLM
+•In the later lectures:
+ovLLM / DeepSpeed
+20
+Frameworks for LLM Serving
+
+=== PAGE 21/49 ===
+•Triton (Inference Server) from NVIDIA
+oAn open-source inference serving software that streamlines AI 
+inferencing.
+•Triton from OpenAI
+oA language and compiler for writing highly efficient custom Deep-
+Learning primitives.
+21
+Triton“s”
+
+=== PAGE 22/49 ===
+•It supports for various deep learning frameworks.
+oE.g. TensorFlow and PyTorch.
+•It optimizes inference for multiple query types.
+oE.g. real-time, batch, and streaming.
+•It can be deployed on different environments
+oE.g. public cloud and embedded devices.
+22
+NVIDIA Triton
+
+=== PAGE 23/49 ===
+23
+NVIDIA Triton – Dynamic Batching
+
+=== PAGE 24/49 ===
+•For LLM serving, Triton has to use 
+with an inference engine, e.g., 
+LightSeq or TensorRT-LLM.
+•Triton groups multiple client requests 
+into a batch.
+•TensorRT-LLM conducts the 
+inference procedure in the batched 
+manner.
+24
+NVIDIA Triton + LightSeq / TensorRT-LLM
+LightSeq/TensorRT-LLM
+Triton Inference Server
+
+=== PAGE 25/49 ===
+25
+NVIDIA Triton + FasterTransformer – Code
+Run web server 
+using docker:
+
+=== PAGE 26/49 ===
+26
+NVIDIA Triton + FasterTransformer – Code
+Make queries:
+
+=== PAGE 27/49 ===
+•It has optimized transformers code for inference using Flash 
+Attention and Paged Attention.
+oNative support for models from HuggingFace.
+•It is production ready and can monitor the server load and get 
+insights into its performance.
+oDistributed tracing with Open Telemetry, Prometheus metrics.
+•It offers a wide range of options to manage model inference.
+oE.g. precision adjustment and quantization.
+27
+Text Generation Inference
+
+=== PAGE 28/49 ===
+28
+Text Generation Inference – Framework
+tensor-parallel
+
+=== PAGE 29/49 ===
+29
+Text Generation Inference – Code
+Run web server using docker:
+Make queries:
+
+=== PAGE 30/49 ===
+•It allows users to easily create AI applications by 
+composing LLMs with other models and services.
+oE.g. LangChain, LlamaIndex, and Hugging Face.
+•It allows users to bring their own LLM and fine-tune them.
+•It is an open-source platform and constantly developing.
+30
+OpenLLM
+
+=== PAGE 31/49 ===
+31
+OpenLLM – Code
+Run web server:
+Make queries:
+
+=== PAGE 32/49 ===
+•It enables the users to develop, optimize and deploy AI 
+models natively on consumer devices.
+•It can compile the model for different platforms.
+oE.g. C++ for the command line, JavaScript for the web, Swift for 
+iOS, and Java/Kotlin for Android.
+32
+MLC LLM
+
+=== PAGE 33/49 ===
+33
+MLC LLM – Framework
+
+=== PAGE 34/49 ===
+34
+MLC LLM – Advantage of Local LLM
+
+=== PAGE 35/49 ===
+35
+MLC LLM – Code
+Run web server:
+Make queries:
+
+=== PAGE 36/49 ===
+•It performs tokenization, model inference, and 
+detokenization asynchronously, to improve GPU utilization.
+•It implements Token Attention, a token-wise's KV cache 
+memory management algorithm.
+•It adopts Efficient Router scheduling implementation, which 
+collaborates with Token Attention to manage the GPU 
+memory of each token.
+36
+LightLLM
+
+=== PAGE 37/49 ===
+37
+LightLLM – Framework
+
+=== PAGE 38/49 ===
+38
+LightLLM – Token Attention
+
+=== PAGE 39/49 ===
+39
+LightLLM – Token Attention
+
+=== PAGE 40/49 ===
+40
+LightLLM – Token Attention
+
+=== PAGE 41/49 ===
+41
+LightLLM – Token Attention
+
+=== PAGE 42/49 ===
+42
+LightLLM – Token Attention
+
+=== PAGE 43/49 ===
+43
+LightLLM – Efficient Router
+
+=== PAGE 44/49 ===
+44
+LightLLM – Efficient Router
+
+=== PAGE 45/49 ===
+45
+LightLLM – Efficient Router
+
+=== PAGE 46/49 ===
+46
+LightLLM – Efficient Router
+
+=== PAGE 47/49 ===
+47
+LightLLM – Performance
+
+=== PAGE 48/49 ===
+48
+LightLLM – Code
+Run web server using docker:
+Make queries:
+
+=== PAGE 49/49 ===
+•https://a16z.com/emerging-architectures-for-llm-applications/
+•https://superwise.ai/blog/considerations-best-practices-for-llm-architectures/
+•https://huyenchip.com/2023/04/11/llm-engineering.html
+•https://betterprogramming.pub/frameworks-for-serving-llms-60b7f7b23407
+•https://developer.nvidia.com/blog/fast-and-scalable-ai-model-deployment-
+with-nvidia-triton-inference-server/
+•https://huggingface.co/docs/text-generation-inference/en/index
+•https://docs.databricks.com/en/workflows/index.html
+•https://www.kdnuggets.com/2023/06/vector-databases-important-llms.html
+•https://spotintelligence.com/2023/11/17/llm-orchestration-frameworks/
+•Yu, G. I., Jeong, J. S., Kim, G. W., Kim, S., & Chun, B. G. (2022). Orca: A 
+distributed serving system for {Transformer-Based} generative models. In 16th 
+USENIX Symposium on Operating Systems Design and Implementation (OSDI 
+22) (pp. 521-538). 49
+References

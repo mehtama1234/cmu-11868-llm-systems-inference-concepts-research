@@ -1,0 +1,282 @@
+[
+  {
+    "key": "146",
+    "url": "https://mlsys.org/Conferences/doc/2018/146.pdf",
+    "file": "raw-material/auto-ingested/146.txt",
+    "sha256": "db20d9a7edd768cb4fc3d274356533f5bdf232f49c6bb0f72154f2156205a51b",
+    "pages": 3,
+    "chars": 15206
+  },
+  {
+    "key": "1910.02054",
+    "url": "https://arxiv.org/pdf/1910.02054.pdf",
+    "file": "raw-material/auto-ingested/1910-02054.txt",
+    "sha256": "2b9e540b53c72bf27c67ce34f663d8e971fe3945e3ac16561cc991d3f33db623",
+    "pages": 24,
+    "chars": 67585
+  },
+  {
+    "key": "2201.05596",
+    "url": "https://arxiv.org/pdf/2201.05596.pdf",
+    "file": "raw-material/auto-ingested/2201-05596.txt",
+    "sha256": "1a2fe66bdbd00b246171e218d7c0918d48c392b469be98684764fcbae089f2b2",
+    "pages": 31,
+    "chars": 92987
+  },
+  {
+    "key": "2205.14135",
+    "url": "https://arxiv.org/pdf/2205.14135.pdf",
+    "file": "raw-material/auto-ingested/2205-14135.txt",
+    "sha256": "755a2c141ddfd61b1c6223bbccafe330b5539d5672f80ddf0b1ebe3462e050e7",
+    "pages": 34,
+    "chars": 109819
+  },
+  {
+    "key": "llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70.pdf",
+    "file": "raw-material/auto-ingested/llmsys-01-intro-14e74a426e4a7e3ed485a026e1f65b70.txt",
+    "sha256": "8d16f8a524961d95fda0b976a6fa38f1139cc5d1449e60fb5d26028dd94e5ac2",
+    "pages": 51,
+    "chars": 15488
+  },
+  {
+    "key": "llmsys-02-gpu-programming-c64a0141b96a1f384db7f6717ed8e039",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-02-gpu-programming-c64a0141b96a1f384db7f6717ed8e039.pdf",
+    "file": "raw-material/auto-ingested/llmsys-02-gpu-programming-c64a0141b96a1f384db7f6717ed8e039.txt",
+    "sha256": "af8380e5f90b09ccfa7289fe17134aaa4bc2322fe043bb1d848f0fd7d13be5c6",
+    "pages": 36,
+    "chars": 7163
+  },
+  {
+    "key": "llmsys-03-gpu-programming2-b82b6ffdf554494747d00ce7ac606c3b",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-03-gpu-programming2-b82b6ffdf554494747d00ce7ac606c3b.pdf",
+    "file": "raw-material/auto-ingested/llmsys-03-gpu-programming2-b82b6ffdf554494747d00ce7ac606c3b.txt",
+    "sha256": "23bad4bae7087a79c9efe80518c9db6642fa2e33736ae66d213c65e517a39d85",
+    "pages": 32,
+    "chars": 8759
+  },
+  {
+    "key": "llmsys-04-gpu-acceleration-48ffa5768ba62c54138f0a71ca2b68b8",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-04-gpu-acceleration-48ffa5768ba62c54138f0a71ca2b68b8.pdf",
+    "file": "raw-material/auto-ingested/llmsys-04-gpu-acceleration-48ffa5768ba62c54138f0a71ca2b68b8.txt",
+    "sha256": "021aebe973c598387630f525756fe48ab7ec75ad44fcb79a452b5fbc586ce720",
+    "pages": 47,
+    "chars": 13096
+  },
+  {
+    "key": "llmsys-05-dlframework-fa0770d636572de3f7b48ccae0ba8848",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-05-dlframework-fa0770d636572de3f7b48ccae0ba8848.pdf",
+    "file": "raw-material/auto-ingested/llmsys-05-dlframework-fa0770d636572de3f7b48ccae0ba8848.txt",
+    "sha256": "4f43164902caf0d47c5dbf3264d0796c473d5b34947c70505e6be85c6e9016a9",
+    "pages": 53,
+    "chars": 13389
+  },
+  {
+    "key": "llmsys-06-transformer-14bd7575a2f6c8bac60522354c11d691",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-06-transformer-14bd7575a2f6c8bac60522354c11d691.pdf",
+    "file": "raw-material/auto-ingested/llmsys-06-transformer-14bd7575a2f6c8bac60522354c11d691.txt",
+    "sha256": "d11a2f55f0862d9c89cca06926c683ec0db2d01cf1e459749f6683957a54b11a",
+    "pages": 25,
+    "chars": 6890
+  },
+  {
+    "key": "llmsys-07-llms-acf5db9438a8d9a86f86d29d9c563c00",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-07-llms-acf5db9438a8d9a86f86d29d9c563c00.pdf",
+    "file": "raw-material/auto-ingested/llmsys-07-llms-acf5db9438a8d9a86f86d29d9c563c00.txt",
+    "sha256": "3ad94d1b83f19cb9ce6ae66ac2ac5148cd3ce0808a8baf5a2f0cf314e1c60b30",
+    "pages": 22,
+    "chars": 5497
+  },
+  {
+    "key": "llmsys-08-tokenization-594dd043d7a87d8dcc91b7e7585a0e34",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-08-tokenization-594dd043d7a87d8dcc91b7e7585a0e34.pdf",
+    "file": "raw-material/auto-ingested/llmsys-08-tokenization-594dd043d7a87d8dcc91b7e7585a0e34.txt",
+    "sha256": "e39823fc2e1aefdeb66c59b8bf03d7d1f42ec3a043af29f9ac8ef62216819737",
+    "pages": 45,
+    "chars": 14083
+  },
+  {
+    "key": "llmsys-09-decoding-cac2cd9402765ff5e6c24f7baffd321c",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-09-decoding-cac2cd9402765ff5e6c24f7baffd321c.pdf",
+    "file": "raw-material/auto-ingested/llmsys-09-decoding-cac2cd9402765ff5e6c24f7baffd321c.txt",
+    "sha256": "c97fc01286e4c3a05332fb378cb71c86f059d6405e786c919e9cb0da93b27d6e",
+    "pages": 54,
+    "chars": 15186
+  },
+  {
+    "key": "llmsys-10-transformer-acc-5ba466406bf7296f86cd244ad0405867",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-10-transformer-acc-5ba466406bf7296f86cd244ad0405867.pdf",
+    "file": "raw-material/auto-ingested/llmsys-10-transformer-acc-5ba466406bf7296f86cd244ad0405867.txt",
+    "sha256": "55b05688f39f2a5a63ae1eedeab476d3f0358be925a80d8e7bc064568e618852",
+    "pages": 66,
+    "chars": 17860
+  },
+  {
+    "key": "llmsys-12-Introduction_to_JAX_XLA_TPU-f0450caf9e7e6707c009f7f77997a2be",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-12-Introduction_to_JAX_XLA_TPU-f0450caf9e7e6707c009f7f77997a2be.pdf",
+    "file": "raw-material/auto-ingested/llmsys-12-introduction-to-jax-xla-tpu-f0450caf9e7e6707c009f7f779.txt",
+    "sha256": "3f6a9fc0c44f403f4001add1448ca7fc9072ae26c379d9c5ceea4b60fa6b8944",
+    "pages": 107,
+    "chars": 71840
+  },
+  {
+    "key": "llmsys-13-pallas_splash_attention_srinath_mandalapu-b0bc7990950b84561ff9aa8e1791f727",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-13-pallas_splash_attention_srinath_mandalapu-b0bc7990950b84561ff9aa8e1791f727.pdf",
+    "file": "raw-material/auto-ingested/llmsys-13-pallas-splash-attention-srinath-mandalapu-b0bc7990950b.txt",
+    "sha256": "111abcb5ad29fca7777d4525af2f1965ea97ebe1447fff3eaff089f351418326",
+    "pages": 111,
+    "chars": 86059
+  },
+  {
+    "key": "llmsys-14-distributed-training-b27c3d1dc185e680c6f5cc924e9ec9d7",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-14-distributed-training-b27c3d1dc185e680c6f5cc924e9ec9d7.pdf",
+    "file": "raw-material/auto-ingested/llmsys-14-distributed-training-b27c3d1dc185e680c6f5cc924e9ec9d7.txt",
+    "sha256": "e55872355159e113a835cf0f3521f597e7c7ed308b41c2ec224ff554fc25a6ae",
+    "pages": 48,
+    "chars": 10980
+  },
+  {
+    "key": "llmsys-15-ddp-165dbe3873fac21eb8b339e64bcfee28",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-15-ddp-165dbe3873fac21eb8b339e64bcfee28.pdf",
+    "file": "raw-material/auto-ingested/llmsys-15-ddp-165dbe3873fac21eb8b339e64bcfee28.txt",
+    "sha256": "580a5fa06f6e775a030f6b396fc95ba15f57e838c9666508ab01e8fce1f1ca77",
+    "pages": 26,
+    "chars": 7264
+  },
+  {
+    "key": "llmsys-16-model-parallel-83b41612547620ee0e172caa1ee448ed",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-16-model-parallel-83b41612547620ee0e172caa1ee448ed.pdf",
+    "file": "raw-material/auto-ingested/llmsys-16-model-parallel-83b41612547620ee0e172caa1ee448ed.txt",
+    "sha256": "c56144f6a08d8c22b93aa0adf506c2ea42860b7cfd1543569d8e9e1576547f3a",
+    "pages": 36,
+    "chars": 12462
+  },
+  {
+    "key": "llmsys-17-MoE-3aa3125f9ccdd4bb7109ef077fbe9260",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-17-MoE-3aa3125f9ccdd4bb7109ef077fbe9260.pdf",
+    "file": "raw-material/auto-ingested/llmsys-17-moe-3aa3125f9ccdd4bb7109ef077fbe9260.txt",
+    "sha256": "36006d410323c0d3a7575a005cb1d966e161bf2488b4c440c0a39da590e051eb",
+    "pages": 38,
+    "chars": 10729
+  },
+  {
+    "key": "llmsys-18-zero-20eb6c8d8c1e7092e1b922abf03d8cdd",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-18-zero-20eb6c8d8c1e7092e1b922abf03d8cdd.pdf",
+    "file": "raw-material/auto-ingested/llmsys-18-zero-20eb6c8d8c1e7092e1b922abf03d8cdd.txt",
+    "sha256": "e5fafcc9d48f9a2ca17ce196b0b130765c31e408aa0063f489507449fe2c37e5",
+    "pages": 76,
+    "chars": 22321
+  },
+  {
+    "key": "llmsys-19-quantization-da7a2abad092c802b03672ce1cc7bee9",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-19-quantization-da7a2abad092c802b03672ce1cc7bee9.pdf",
+    "file": "raw-material/auto-ingested/llmsys-19-quantization-da7a2abad092c802b03672ce1cc7bee9.txt",
+    "sha256": "bb0d6876c364158d8c3018ae386e2621eb21dd35a257e4a9e8a593403fc958d0",
+    "pages": 25,
+    "chars": 7437
+  },
+  {
+    "key": "llmsys-20-quantization2-ba573d7e5d82e68027bbd3a92c3cd819",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-20-quantization2-ba573d7e5d82e68027bbd3a92c3cd819.pdf",
+    "file": "raw-material/auto-ingested/llmsys-20-quantization2-ba573d7e5d82e68027bbd3a92c3cd819.txt",
+    "sha256": "d1ef3bd9d26aa3fdb86047d919a327e339cd52714ae6a343f3710a01ee449129",
+    "pages": 37,
+    "chars": 11894
+  },
+  {
+    "key": "llmsys-21-FlashAttention_tridao2026.4-50476379a6127697ae7fbf974ad28348",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-21-FlashAttention_tridao2026.4-50476379a6127697ae7fbf974ad28348.pdf",
+    "file": "raw-material/auto-ingested/llmsys-21-flashattention-tridao2026-4-50476379a6127697ae7fbf974a.txt",
+    "sha256": "f5d8bc4c07b39ca33dc17ea210f921bd91fa846d237863732d5cafe8ea758b6f",
+    "pages": 61,
+    "chars": 15901
+  },
+  {
+    "key": "llmsys-22-llm-serving-scheduler-radixattention-dfa87a4515092525676277a85bc4425d",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-22-llm-serving-scheduler-radixattention-dfa87a4515092525676277a85bc4425d.pdf",
+    "file": "raw-material/auto-ingested/llmsys-22-llm-serving-scheduler-radixattention-dfa87a45150925256.txt",
+    "sha256": "73d5b43aa19bb09b4b3d7407195dbdd64f9e5a2655aab56fa37f4186973173cc",
+    "pages": 47,
+    "chars": 10871
+  },
+  {
+    "key": "llmsys-23-peft-791e97c5520e2ea7491153b45a923ac7",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-23-peft-791e97c5520e2ea7491153b45a923ac7.pdf",
+    "file": "raw-material/auto-ingested/llmsys-23-peft-791e97c5520e2ea7491153b45a923ac7.txt",
+    "sha256": "33627a1cb8f8a42258ab3a54070f857da0315ed270bf3e4d36cd57fa0d3b694b",
+    "pages": 46,
+    "chars": 13793
+  },
+  {
+    "key": "llmsys-24-vLLM_woosuk_kwon-b6a0750bb310949461ba5a635a1126eb",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-24-vLLM_woosuk_kwon-b6a0750bb310949461ba5a635a1126eb.pdf",
+    "file": "raw-material/auto-ingested/llmsys-24-vllm-woosuk-kwon-b6a0750bb310949461ba5a635a1126eb.txt",
+    "sha256": "5af5dfe3e20ec64757778c38a7807b0d33d84ffaddb781dcda1bdecdac420ec9",
+    "pages": 82,
+    "chars": 24300
+  },
+  {
+    "key": "llmsys-26-dynamo-vikram_mailthody-0ddbeb69382d5c168b6d4636a82185d0",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-26-dynamo-vikram_mailthody-0ddbeb69382d5c168b6d4636a82185d0.pdf",
+    "file": "raw-material/auto-ingested/llmsys-26-dynamo-vikram-mailthody-0ddbeb69382d5c168b6d4636a82185.txt",
+    "sha256": "1252b2cc96dadab0430db0b19d6c1ebbf6c96b987c6d12da75be13204c9f048e",
+    "pages": 46,
+    "chars": 14540
+  },
+  {
+    "key": "llmsys-27-LMCache_junchenjiang-c21828fe582270cb5e08b4a21a002956",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-27-LMCache_junchenjiang-c21828fe582270cb5e08b4a21a002956.pdf",
+    "file": "raw-material/auto-ingested/llmsys-27-lmcache-junchenjiang-c21828fe582270cb5e08b4a21a002956.txt",
+    "sha256": "f4d046f4ffa95360318e41fdefcddef194d553eeee51bf416d900c0bbca9d1af",
+    "pages": 51,
+    "chars": 17583
+  },
+  {
+    "key": "llmsys-28-mooncake-kTransformer-1243bfbecbb0c3610bf95eac030acb2a",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-28-mooncake-kTransformer-1243bfbecbb0c3610bf95eac030acb2a.pdf",
+    "file": "raw-material/auto-ingested/llmsys-28-mooncake-ktransformer-1243bfbecbb0c3610bf95eac030acb2a.txt",
+    "sha256": "88d6c0c07ba2a0001dabda9d676fb72b108c7e69124b0108e5c69b5637ec9d49",
+    "pages": 70,
+    "chars": 20713
+  },
+  {
+    "key": "llmsys-29-disaggregating_prefill_decode_hao_zhang-c0e55139d20512a2348783423397cc7f",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-29-disaggregating_prefill_decode_hao_zhang-c0e55139d20512a2348783423397cc7f.pdf",
+    "file": "raw-material/auto-ingested/llmsys-29-disaggregating-prefill-decode-hao-zhang-c0e55139d20512.txt",
+    "sha256": "056c55158524603810b6766e8226eaa109039f4250ab5d9ec0402411d508bdb5",
+    "pages": 68,
+    "chars": 14736
+  },
+  {
+    "key": "llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a",
+    "url": "https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.pdf",
+    "file": "raw-material/auto-ingested/llmsys-30-serving-c4a70ab21cde01fb60068a256c6e163a.txt",
+    "sha256": "05acbb11f0ad31c0d6a4347f5b603445633dd168e29c1d9ec5e87ed62f007605",
+    "pages": 49,
+    "chars": 7852
+  },
+  {
+    "key": "osdi16-abadi",
+    "url": "https://www.usenix.org/system/files/conference/osdi16/osdi16-abadi.pdf",
+    "file": "raw-material/auto-ingested/osdi16-abadi.txt",
+    "sha256": "53f6fc0ac473c48739ef1a7e448888947f97a7665d6a634c64d9dd2dad1ea3f5",
+    "pages": 21,
+    "chars": 88928
+  },
+  {
+    "key": "osdi22-yu",
+    "url": "https://www.usenix.org/system/files/osdi22-yu.pdf",
+    "file": "raw-material/auto-ingested/osdi22-yu.txt",
+    "sha256": "b17d631202a9eb63bd9c9fa4a07a407d0f56d3e8df7b1495520838fee429632a",
+    "pages": 19,
+    "chars": 90518
+  },
+  {
+    "key": "p3005-li",
+    "url": "https://www.vldb.org/pvldb/vol13/p3005-li.pdf",
+    "file": "raw-material/auto-ingested/p3005-li.txt",
+    "sha256": "9edc6f47f1cc05af66e950245d086cb911f4cec1b57f7b1dfebf92be9cf8d8bf",
+    "pages": 14,
+    "chars": 75042
+  }
+]

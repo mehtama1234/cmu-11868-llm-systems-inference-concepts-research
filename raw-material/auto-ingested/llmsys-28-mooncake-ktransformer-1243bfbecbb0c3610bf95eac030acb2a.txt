@@ -1,0 +1,836 @@
+SOURCE_URL: https://llmsystem.github.io/llmsystem2026spring/assets/files/llmsys-28-mooncake-kTransformer-1243bfbecbb0c3610bf95eac030acb2a.pdf
+
+=== PAGE 1/70 ===
+LLM Serving on Heterogeneous Hardware
+Mingxing Zhang @     KVCache.AI
+https://github.com/kvcache-ai
+
+=== PAGE 2/70 ===
+Background: Large Language Models (LLMs)
+Large Language Models (LLMs) are widely applied in industry and researched in academia.
+Knowledge Q&A Content Creation
+Code Generation Office Assistant
+
+=== PAGE 3/70 ===
+Challenge of Online Model as a Service System
+More Data + Larger Model + Longer Context =        Higher Intelligence
+Data Source: SimilarWeb
+Long input: Moonshot AI’s Kimi Supports 2 Million Characters 
+Input in March 2024, become a widely recognized app in China
+Long output: DeepSeek release V3/R1 at Dec 2024, 
+Become a widely recognized app in global
+
+=== PAGE 4/70 ===
+Challenge of Online Model as a Service System
+Data Source: SimilarWeb
+More Data + Larger Model + Longer Context =        Higher Service Loads
+Frequent out of service 
+even though we scaling 
+out the inference cluster 
+for several times
+ A lot of throttling
+Long input: Moonshot AI’s Kimi Supports 2 Million Characters 
+Input in March 2024, become a widely recognized app in China
+Long output: DeepSeek release V3/R1 at Dec 2024, 
+Become a widely recognized app in global
+
+=== PAGE 5/70 ===
+Content
+ Motivation for Heterogeneous LLM Serving
+ Core Technologies of Mooncake
+ Core Technologies of KTransformers
+ Tutorial: Fine-Tune and Chat with Your 
+Customized Model Locally
+
+=== PAGE 6/70 ===
+1  Motivation for Heterogeneous LLM Serving
+H800 Xeon SPR + 8 * DDR5-4800H20
+80GB VRAM，3.3 TBps
+~ 1 PFLOPS
+> $ 10,000
+8*64GB DRAM，8*40GB/s
+< 20 TFLOPS
+~ ¥60,000
+96GB VRAM，4 TBps
+~ 200 TFLOPS
+~ $50,000
+Hardware
+Spec
+Best
+for
+Allround,
+especially for TFLOPS/$ Bandwidth/$ Capacity/$
+!!! The price numbers are not accurate, just a demonstration!
+
+=== PAGE 7/70 ===
+LLM Inference
+LLM
+iteration 1
+LLM
+iteration 2
+KV
+Cache
+What day is it 
+today? Today
+LLM
+iteration 3
+is
+LLM
+iteration 4
+Friday ENDKV Cache KV Cache
+Prefill Decode
+Time To First Token (TTFT) Time Between Tokens (TBT)
+
+=== PAGE 8/70 ===
+“What day is it today”
+Prefill for Request I
+day
+What
+today tomorrow
+it
+is
+it
+today
+is
+day
+What
+(5 tokens computed)
+“What day is it tomorrow”
+Prefill for Request II
+(1 token computed)
+What
+dayday
+What
+is
+it
+is
+it
+tomor
+row tomorrow
+it
+is
+day
+What
+LLM Inference: Prefix Caching
+• KVCache can be shared across requests with the same prefix, reducing computation
+KVCache Reuse
+
+=== PAGE 9/70 ===
+Different Hardware are Good at Different Dimension
+H800 Xeon SPR + 8 * DDR5-4800H20
+80GB VRAM，3.3 TBps
+~ 1 PFLOPS
+> $ 10,000
+8*64GB DRAM，8*40GB/s
+< 20 TFLOPS
+~ ¥60,000
+96GB VRAM，4 TBps
+~ 200 TFLOPS
+~ $50,000
+Hardware
+Spec
+Best
+for
+Allround,
+especially for TFLOPS/$ Bandwidth/$ Capacity/$
+!!! The price numbers are not accurate, just a demonstration!
+For Prefill! For Decode! For KVCache!
+
+=== PAGE 10/70 ===
+2  Core Technologies of Mooncake
+
+=== PAGE 11/70 ===
+Mooncake：A KVCache-centric Disaggregated Architecture 
+                   for LLM Serving
+KVCache-
+centric
+Conductor
+Decoding Instance
+Paged KVCache
+GPU/VRAM
+Local
+Scheduler
+CPU/DRAM/SSD
+Paged KVCache
+GPU/VRAM
+Local
+Chunked
+Prefill
+Scheduler
+Prefill Instance
+Distributed KVCache Pool
+CPU/DRAM/SSD
+Distributed KVCache Pool
+Paged KVCache
+GPU/VRAM
+Prefill Instance
+CPU/DRAM/SSD
+Distributed KVCache Pool
+PP/SP
+Local
+Chunked
+Prefill
+Scheduler
+Inter-node KVCache Transfer
+Decoding Instance
+Paged KVCache
+GPU/VRAM
+Local
+Scheduler
+CPU/DRAM/SSD
+Distributed KVCache Pool
+Prefill 
+Pool
+KVCache 
+Pool
+Decoding 
+Pool
+Cache-
+aware
+Prefill 
+Scheduler
+KVCache
+Balance 
+Scheduler
+Load-
+balance
+Decoding
+Scheduler
+More：https://github.com/kvcache-ai/Mooncake
+Mooncake (1): 在月之暗面做月饼，Kimi 以 KVCache 为中心的分离式推理架构
+• _    The serving platform of Kimi
+ 
+1. P/D disaggregation 
+architecture centered around 
+the distributed KVCache pool
+2. Trading more storage of less 
+compute! Increase the 
+throughput of Kimi by 75%
+3. Meet SLO guarantee
+icon
+Moonshot AI +        KVCache.AI @ Tsinghua
+
+=== PAGE 12/70 ===
+Kimi @ Moonshot AI
+
+=== PAGE 13/70 ===
+P&D Disaggregated Inference
+• Avoid interference between prefill and decoding in a mixed batch
+• Decouple resources and parallelism to improve MFU (Model Flops Utilization)
+MFU
+TBT
+Decode prioritizing
+Prefill prioritizing
+Chunked prefill[1]
+P&D disaggregation
+Better
+Worse
+[1] Agrawal et al. Taming Throughput-Latency Tradeoff in LLM Inference with Sarathi-Serve (OSDI’24)
+
+=== PAGE 14/70 ===
+P&D Disaggregation V.S. Chunked Prefill
+（a）
+Conversa
+tion
+（b）
+Tool
+Use
+◼ Better SLO control
+
+=== PAGE 15/70 ===
+P&D Disaggregation Becomes a Necessary
+◼ Prefill and decode needs different parallelism strategy, e.g., DeepSeek V3/R1
+
+=== PAGE 16/70 ===
+KVCache Cache introduces High Challenges 
+to Storage System
+• Each 1 token -> 2 * layers * hidden dimension = tens of KB KVCache
+• Not only the size of KVCache is large, it also requires high transfer 
+bandwidth to avoid stall of GPU
+10B+ Model
+(GB)
+100B+ Model
+(Hundreds of 
+GB)
+KVCache of 
+TB Model
+(tens of TB)
+TB Model
+(TB)
+Reusable 
+KVCache
+(Hundreds 
+of TB ~ PB)
+
+=== PAGE 17/70 ===
+KVCache Cache：Local or Global
+◼ Cache hit ratio grows proportional to 
+the size of the cache
+  Different scenarios has different 
+settings
+  Overall, we need PB-level cache that 
+exceeds to size of a single machine
+
+=== PAGE 18/70 ===
+Will be open sourced soon!
+• Pooled memory as KVCache cache
+• Independent to specific inference 
+engine
+• Optimized for multi-NIC scenario
+Mooncake Store：Distributed Multi-layer KVCache Cache
+• Key of KVCache Cache：Large size and bandwidth
+    Utilize high performance connection like (GPUDirect) RDMA/Storage
+
+=== PAGE 19/70 ===
+Mooncake Store: External Integration
+Storage
+Resource
+Third-party
+Memory
+Storage
+Remote mem (Remote) SSD
+Bare-metal
+Storage
+Resource
+ Local mem
+Mooncake Transfer Engine
+Mooncake Store BatchTransfer API
+Managed Store (master-slave) P2P Store (client-only)
+Memory Read/Write
+Zero-copy Object Put/Get
+vLLM, and other inference engine Megatron, training
+Mooncake
+Store
+Inference
+Engine
+
+=== PAGE 20/70 ===
+Evaluation: Effective Request Capacity
+ Effective request capacity: Number of requests that meet the latency requirements
+ Achieve up to a 498% increase in effective request capacity compared to vLLM, vLLM with 
+prefix caching and with chunked prefill
+Better Better Better
+
+=== PAGE 21/70 ===
+ Cache hit rate: global cache > local cache
+ Save 29% - 61% on GPU computation costs
+Evaluation: GPU Computation Cost
+
+=== PAGE 22/70 ===
+Mooncake – Open Sourced and Build with the Community
+2024.3 Kimi went viral for its long-context 
+capabilities, using Mooncake to handle surging traffic
+2024.11 Mooncake open-sourced; 
+adopted by Alibaba and Ant Finance
+2024.6 Mooncake tech report sparked 
+wide industry discussion
+From flagship applications To industry-wide adoption
+kvcache-ai/Mooncake -- An open-source initiative co-launched by Moonshot AI and Tsinghua University, 
+with collaboration from various large model and infrastructure providers
+and more …
+2025.2 USENIX FAST 
+Best Paper Award
+USENIX FAST2025 Best Paper
+Used in Dynamo, the distributed inference 
+system highlighted at GTC 2025 Keynote
+
+=== PAGE 23/70 ===
+Mooncake – Adopted/Collaborated with Other Famous Communities
+NVIDIA Dynamo
+• Spotlighted by Jensen 
+Huang at GTC 2025 
+Keynote
+• Its architecture is inspired 
+by Mooncake, with 
+explicit acknowledgments
+• One of the most widely used 
+inference engines, adopted by 
+major cloud providers 
+• Its distributed inference is 
+built on Mooncake
+• Inference engine of xAI, widely 
+used in DeepSeek inference 
+• Distributed architecture was co-
+developed with Mooncake
+
+=== PAGE 24/70 ===
+Key to KVCache
+ Store More
+ Transfer Fast
+ Easy to Use
+• Mooncake Transfer Engine
+• End-to-end zero-copy
+• Elastic, Shared, and Multi-layer KV Cache
+• Memory Allocator Optimized for LLM Inference
+• Extensive and user-friendly APIs
+High-performance distributed 
+KV cache storage
+
+=== PAGE 25/70 ===
+Transfer Fast: Mooncake Transfer Engine
+•  Key features
+• Topology-aware path selection
+• Multi-NIC pooling
+• Supports multiple protocols 
+and provides unified interfaces.
+• Multi-language APIs
+Lightening fast over RDMA
+• 40 GB KVCache (128k tokens, LLaMA3-70B) 
+• 87 GB/s @ 4×200 Gbps, RoCE
+• 190 GB/s @ 8×400 Gbps, RoCE
+
+=== PAGE 26/70 ===
+Store More: Elastic Shared Multi-layer KV Cache
+•  Key features
+• Distributed KV cache sharing: storing 
+one and usable by all
+• Dynamic resource scaling: dynamically 
+adding and removing store nodes 
+(startup in <80s for 500GB memory and 
+8 RDMA NICs)
+• Multi-layer storage (WIP): offloading 
+cached data from RAM to SSD
+
+=== PAGE 27/70 ===
+Extensive APIs, Easy to Use
+Put/Get APIs
+• Put/Get single object
+• Batch Put/Get
+• (Batch) Zero-copy Put/Get: recommended
+• (Batch and zero-copy) Put/Get from/into 
+multi-parts
+Configurable KV cache placement
+• Replica number
+• With soft pin
+• Preferred segment
+Hello world example
+
+=== PAGE 28/70 ===
+How to Integrate with SGLang？ - HiCache
+HiCache by Zhiqiang, et. al.
+Page First Layout
+
+=== PAGE 29/70 ===
+SGLang + Mooncake
+• 52.3k input tps
+• 22.3k output tps
+• per node
+• 3 Prefill + 9 Decode
+• DeepEP + EPLB
+• Double Batch Overlap
+
+=== PAGE 30/70 ===
+SGLang + HiCache + Mooncake
+Thanks：
+
+=== PAGE 31/70 ===
+Mooncake P2P Store: Faster Checkpoint/KVCache Restore in RL
+Fast Checkpoint Transfer
+https://github.com/MoonshotAI/checkpoint-engine/
+
+=== PAGE 32/70 ===
+3  Motivation for Local Heterogeneous LLM Serving
+Background and Observation of LLM and Sparse Mixture-of-Experts (MoE)
+GPU + CPU
+Attention + MoE
+
+=== PAGE 33/70 ===
+Background: Sparsification Trends in LLMs
+2 out of top 10 open-source models are MoE All top 10 open-source models are MoE
+
+=== PAGE 34/70 ===
+Background: Sparse Mixture-of-Experts (MoE)
+Transformer Architecture
+Dense FFN → Sparse Mixture-of-Experts（MoE）
+One large 
+matrix
+Hundreds of 
+small matrices
+Activate only 
+6~8 at a time+
+
+=== PAGE 35/70 ===
+Background: New Challenge in local deployment
+As model sizes grow, traditional GPU-only solutions demand increasingly expensive hardware.
+1 x RTX 4090
+4 x A100
+8 x H20
+
+=== PAGE 36/70 ===
+Observation: CPU DRAM is More Suitable for Sparse Models
+A100 Xeon SPR + 8 * DDR5-4800
+Hardware
+Spec
+80GB VRAM，2 TBps
+> $ 15,000
+8*64GB DRAM，8*40GB/s
+~ $ 8,000
+Bandwidth
+Cost $ 7.5 per GBps $ 25 per GBps
+Capacity
+Cost $ 187 per GB $ 15.6 per GB
+<
+>>
+The price numbers are not accurate, just a demonstration!
+Well Suited 
+for Sparsity
+
+=== PAGE 37/70 ===
+KTransformers: Arithmetic Intensity-Aware Offloading Strategy
+~ 5B for 128K Context ~17B ~654B
+MLA Attention Norm & Linear & 
+Shared Experts
+Routed ExpertsOperator
+Total Size
+Arithmetic 
+Intensity High Medium Low
+Offloaded to CPUsOn a Single GPU
+Offload Priority：
+Routed Experts
+>
+Shared Experts
+>
+MLA Attention
+
+=== PAGE 38/70 ===
+4  Core Technologies of KTransformers
+Overall KT-System and Optimize in Prefill & Decode
+
+=== PAGE 39/70 ===
+KTransformers: Challenges and Key Solutions
+Prefill
+Latency of CPU/GPU Coordination 
+Poor CPU/GPU Overlap
+CUDA Graph
+Numa-aware Tensor Parallel
+Expert Deferral
+CPU is the Bottleneck for
+Intense Computation
+Advanced CPU Instructions:
+Intel AMX
+Decode
+Challenges
+Solutions
+
+=== PAGE 40/70 ===
+Prefill: Intel Advanced Matrix Extensions (Intel AMX)
+AMX is 8x faster than AVX-512 
+How AVX-512 solves INT8 matrix multiplication problems
++= *
+1 1
+64
+1 64 1
++= *
+16 64
+16 64
+How AMX solves INT8 matrix multiplication problems
+16
+16
+128OPS/cycle/FMA.  256OPS/cycle/core
+32768OPS/16cycle/core.  2048OPS/cycle/core
+
+=== PAGE 41/70 ===
+Prefill: AMX Tiling-aware GEMM Kernel
+Carefully designed memory layouts and cache-optimized kernels. BF16 GEMM Throughput (Single Xeon4 CPU).
+INT8/INT4 GEMM Throughput (Single Xeon4 CPU).
+Over 20
+TFLOPS
+Over 37
+TOPS
+
+=== PAGE 42/70 ===
+Prefill: End-to-end Performance
+Up to 19.74× faster than Llama.cpp (which does not use AMX kernel)
+Up to 5.88× faster than Fiddler (which uses Torch’s native AMX kernel, sub-optimal)
+
+=== PAGE 43/70 ===
+Decode: CUDA Graph
+Challenge: Inefficient CPU-GPU coordination
+Fiddler/Llama.cpp forward (a single token) requires 
+~7000/3000 CUDA kernels, with launch time 
+taking 73%/21% of total.
+Solution: CUDA Graph 
+Capture the full forward in a CUDA Graph to 
+remove launch overhead, while carefully avoiding 
+CPU-based operations that introduce breakpoints.
+
+=== PAGE 44/70 ===
+Decode: Numa-aware Tensor Parallel
+Challenge: Inefficient CPU-CPU coordination
+Modern systems span multiple NUMA nodes, cross-NUMA 
+memory access has worse latency/bandwidth.
+Solution: Numa-aware Tensor Parallel
+Place expert weight slices in the local memory of 
+each NUMA node so that memory access is mostly 
+local, avoiding expensive cross-NUMA memory traffic.
+
+=== PAGE 45/70 ===
+Decode: Expert Deferral Mechanism
+CPU and GPU work alternately CPU and GPU work concurrently
+CPU busy
+CPU busy
+CPU idle
+CPU process 
+experts a, b
+CPU process 
+experts a, b
+CPU continue 
+with experts c, d
+
+=== PAGE 46/70 ===
+Decode: Determining the Number of Deferred Experts 
+Concern 1: Decoding Speedup
+ Concern 2: Model Accuracy Drop
+Balanced Configuration: 
+defer as few experts as needed to saturate the CPU,
+while keep at least 2 non-deferred experts per layer to 
+protect model accuracy.
+
+=== PAGE 47/70 ===
+Decode: End-to-end Performance
+Full-accuracy implementation is up to 1.92× faster than Llama.cpp and up to 4.09× faster than Fiddler.
+Expert Deferral provides up to 1.45× additional speedups.
+
+=== PAGE 48/70 ===
+Exploratory Open-Source Framework Widely Used
+Jul. 2024. First open release. DeepSeek-V2 
+with Single GPU + 136GB DRAM
+Feb. 2025. DeepSeek-V3/R1 with 
+Single GPU + 382GB DRAM
+Apr. 2025. Support multiple batch size.Aug. 2024. Support 1M-level long context.
+(a) Flexible Framework (b) Top 0.01% on Github
+15 K 
+Github Stars
+May. 2025. Release 
+AMX-based CPU kernel.
+Oct. 2025. Integrating into 
+Future. Integrating more features. 
+Supporting more hardware and models.
+(c) Various models and hardware supported
+Open Source: KTransformers High-performance Heterogeneous Inference System
+
+=== PAGE 49/70 ===
+Release Partner of Qwen and Kimi K2 – SOTA Open Source LLMs
+
+=== PAGE 50/70 ===
+Future: Sparse Attention
+Transformer Architecture
+Dense Attention → Sparse Attention
+Full
+Attention
+Hundreds of 
+small chunks
+Scan only a 
+few at a time+
+
+=== PAGE 51/70 ===
+5  Tutorial: Fine-Tune and Chat with Customized Model
+KTransformers × LLaMaFactory & SGLang
+
+=== PAGE 52/70 ===
+More Open Source Integration
+You will be able to fine-tuning and inference 671B DeepSeek 
+and 1TB Kimi K2 locally with consumer GPUs + server CPUs! 
+FineTuning – Integrated into LLaMA-Factory for local fine-tuning
+https://github.com/hiyouga/LLaMA-Factory/issues/9266
+Inference – Integrated into SGLang for wider model support and multi-GPU acceleration
+https://github.com/sgl-project/sglang/issues/11425
+
+=== PAGE 53/70 ===
+KTransformers LoRA SFT: Overview Framework
+As a high performance backend engine, KTransformers combined with Easy-to-use framework LLaMA-Factory.
+Star
+Star
+Fork
+Fork
+
+=== PAGE 54/70 ===
+KTransformers LoRA SFT: Performance
+
+=== PAGE 55/70 ===
+KTransformers LoRA SFT: Demo
+
+=== PAGE 56/70 ===
+KTransformers LoRA SFT: Stylized and Benchmark Performance
+DeepSeek-V2-Lite-14B
+• 5GB GPU VRAM
+• 30GB CPU RAM
+• End-to-End 227.6 token/s
+DeepSeek-V3/R1-671B
+• 70GB GPU VRAM
+• 1.2TB CPU RAM
+• End-to-End 40.35 token/s
+Kimi-K2-1T
+• 81GB GPU VRAM
+• 2.1TB CPU RAM
+• End-to-End 36.55 token/s
+
+=== PAGE 57/70 ===
+Customize your KTransformers-FT: Customize model
+model_name_or_path: must be BF16 model
+≈ 689G, 671B => FP8
+≈ 32G, 14B => BF16
+https://github.com/deepseek-
+ai/DeepSeek-V3
+Put the model path after convert
+Similarly, 
+Kimi-K2 is INT4 format, 
+need convert to BF16,
+then fine-tuning with KT.
+
+=== PAGE 58/70 ===
+Customize your KTransformers-FT: Customize LoRA & Train
+Settings What it does
+lora_rank
+range in [4, 8, 16, 32]
+high -- more memory, more fit to 
+big scale data
+lora_target which layer you want to fine-tun
+choose less layer -- low memory
+Challenge How to Adjust
+GPU memory tight Set per_device_train_batch_size=1 + gradient_accumulation_steps=16
+Model overfits Add lora_dropout: 0.1 + reduce `num_train_epochs` to 2
+
+=== PAGE 59/70 ===
+Customize your KTransformers-FT: Customize Dataset
+Step1: Construct your own data, fit with 
+the format as follows
+Step2: write the name-path of your data 
+to LLaMA-Factory/data/dataset_info.json
+replace the default name with your data nameStep3: 
+template: must fit the pre-trained model
+cutoff_len: truncates long texts
+max_samples: set 100 for debug, None for full training
+
+=== PAGE 60/70 ===
+Customize your KTransformers-FT: Customize KT-Optimize
+What is KT Optimize Rule?
+Take a example,
+KTransformers offers high-performance operators, 
+which replace the original model operators following 
+our optimization rules.
+KT Support Operators (Partly)
+Regular Expression
+Expert-Parallel 
+Operator with SFT
+Different layer place on different cuda device
+
+=== PAGE 61/70 ===
+KTransformers
+LinearLora
+KT-FT Tech Part I: KT-Attention (KTLinearLora)
+KT Features
+ LoRA Features
+KTLinearLora
+ KTLinearLora
+KTLinearLora
+Lora.Linear
+FlashAttention
+Backward
+KT load
+KT_inject
+LoRA_inject
+Capture by Torch 
+Compute Graph
+Linear LoRA 
+target_modules
+Retaining the inserted features of both KT and LoRA
+
+=== PAGE 62/70 ===
+KT-FT Tech Part II: KT-MoE (backward)
+Torch-MoEKT-MoE
+In torch compute graph:
+Compute the backward of MoE in CPU, not seen in torch compute graph.
+• Support AMX/llamafile
+• Support NUMA
+• Support forward cache
+TFLOPS Time/layer
+Forward 9.53 50.6ms
+Backward 11.09 67.4ms
+MoE：AMX+Intel(R) Xeon(R) 
+Platinum 8488C
++2 RTX4090 (48G VRAM)
+
+=== PAGE 63/70 ===
+KT-FT Tech Part III: KT-multi-GPU (KTrainer & KAccelerate)
+Motivation: DeepSeek-V3-671B requires 70G VRAM in KT，needs to place on 2 or more RTX 4090 
+Construct Class 
+KTrainer &
+KAccelerate
+Avoid transformers carry model to single-gpu, keep KT placement
+KTrainer: Use ModelParallel, forbid DataParallel for multi-gpu
+KAccelerate: loss move to cuda:0, other tensor remain in multi-gpu
+Test Result
+Kimi-K2-1000B    81G GPU+1.9T CPU+200G swap
+target_module: QKVO+shared experts+FFN
+End-to-end speed：512 * 8 / 115 = 35.6  token/s
+Qwen3MoE-235B    16G GPU VRAM+455G CPU DRAM
+target_module: QKVO+shared experts+FFN
+End-to-end speed：512 * 8 / 119 = 34.4  token/s
+
+=== PAGE 64/70 ===
+Hybrid Expert Backend: 
+AMX-optimized CPU kernels + CPU/
+GPU Hybrid Expert Parallelism for MoE
+Multi-GPU Hybrid Serving Engine: 
+Multi-GPU Tensor Parallelism + Mixes 
+different backends under one API
+KTransformers Inference: Overview Framework
+Motivation: more experts placed on GPUs → fewer CPU memory accesses under bandwidth bottleneck
+
+=== PAGE 65/70 ===
+KTransformers Inference: Demo
+
+=== PAGE 66/70 ===
+KTransformers Inference: Performance
+Native KTransformers:  single-GPU+CPU SGLang+KTransformers:  multi-GPU+CPU
+KTransformers gains to reduced CPU/GPU 
+coordination overhead, reaching up to 4× speedup.
+The same 8-GPU configuration achieves a 264% 
+throughput gain compared to 1 GPU.
+
+=== PAGE 67/70 ===
+Method2:  Download the origin model from 
+Huggingface, and convert by https://github.com/
+kvcache-ai/ktransformers/blob/main/kt-kernel/
+scripts/convert_cpu_weights.py 
+KTransformers Inference: Practice Tutorial
+Step1:  Prepare the model weights
+Method1:  Download the quantized model from 
+https://modelscope.cn/profile/ApproachingAI2024
+
+=== PAGE 68/70 ===
+KTransformers Inference: Practice Tutorial
+Step2:  Launch the SGLang server
+--kt-method: more throughput with AMXINT4, more precise 
+with AMXINT8; without AMX, you can choose LLAMAFILE
+--kt-cpuinfer: More CPU cores → higher MoE throughput
+--kt-threadpool-count: The number of NUMA nodes
+--kt-num-gpu-experts: More gpu-experts → faster calculation, 
+but higher GPU VRAM needs
+KT settings about run faster/ more precise: 
+--mem-frac...: If OOM, small to decrease KV Cache memory
+--chunked-prefill-size: If OOM in prefill, reduce it to 2048/4096
+--max-running-requests: If OOM in decoding, lower it
+--max-total-tokens: If not long prompt, lower to prevent OOM
+SGL settings if you deal with CUDA OOM: 
+More original SGL settings refer to 
+https://docs.sglang.ai/references/faq.html
+
+=== PAGE 69/70 ===
+KTransformers Inference: Practice Tutorial
+After launch the sglang server, the model exposes an OpenAI-compatible Chat Completions API
+Just send HTTP requests to call the server by POST: Use the bench_serving in sglang:
+python -m 
+sglang.bench_serving \
+  --backend sglang \
+  --host 127.0.0.1 \
+  --port 30000 \
+  --num-prompts 1000 \
+  --model 
+models/DeepSeek-R1-
+0528-GPU-weight
+
+=== PAGE 70/70 ===
+Thanks!
+https://github.com/kvcache-ai

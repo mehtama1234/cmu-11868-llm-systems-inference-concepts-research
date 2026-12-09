@@ -1,0 +1,30 @@
+{
+  "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
+  "source_type": "course",
+  "drive_subfolder": "cmu-11868-llm-systems-inference-concepts-research",
+  "watch_urls": [
+    "https://llmsystem.github.io/llmsystem2026spring/docs/Syllabus"
+  ],
+  "include_roots": [
+    "analysis",
+    "raw-material",
+    "research",
+    "intake"
+  ],
+  "ignore_dirs": [
+    ".git",
+    ".github",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    "mml",
+    "tools",
+    "labs",
+    "data",
+    "site",
+    "kit",
+    ".pytest_cache"
+  ],
+  "wave_size": 4
+}
