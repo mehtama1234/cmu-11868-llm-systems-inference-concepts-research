@@ -11,11 +11,12 @@
 - **Frontier Scan (`raw-material/frontier-sources/`):** **6 SHA-256 pinned primary frontier sources** spanning vLLM / PagedAttention (SOSP 2023), SGLang / RadixAttention (NeurIPS 2024), DistServe (OSDI 2024), Mooncake (FAST 2025 Best Paper), NVIDIA Dynamo, and EAGLE-3 Speculators (`arXiv:2503.01840`).
 - **Evidence Findings Ledger (`papers/`):** [`papers/findings-ledger.json`](papers/findings-ledger.json) & [`papers/CATALOG.md`](papers/CATALOG.md) — **16 SHA-256-verified entries** (10 flagship CMU 11-868 course anchors + 6 frontier sources) mapped across 4 lenses (`course`, `academia`, `industrial_lab`, `industry`) and the 6 Fundamental Limits.
 - **3-Lens Survey:** [`analysis/survey/themes-and-3-lens-survey.md`](analysis/survey/themes-and-3-lens-survey.md) (Academia, Industrial Lab, Industry Production Reality, and Gap Diagnosis across all 8 pillars).
+- **SOTA Taxonomy (8 Topics × 4 Subtopics = 32 Subtopics):** [`analysis/survey/sota-taxonomy-problems-and-solutions.md`](analysis/survey/sota-taxonomy-problems-and-solutions.md) & [`analysis/survey/sota-map.json`](analysis/survey/sota-map.json) — evidence-pinned map of 2025–2026 LLM Systems & Inference research problems, solution approaches, and open gaps.
 - **8 Deep Surveys (`research/deep-surveys/`):** Evidence-pinned technical deep dives citing only verified local files.
 - **8 Validated 5-Rung Why-Ladder + 3-Layer MML Briefs (`mml/`):** All 8 pass `why_ladder.py validate` (`exit 0`, everyday words first, explicit analogy breakpoints, transfer puzzles + rubrics, `claims_allowed: false`).
 - **8 Deterministic Zero-GPU Verification Labs (`labs/`):** Pure Python simulations reproducing every core serving mechanism (`python3 labs/run_all_labs.py` → `data/exports/lab-verification-results.json`).
 - **24 NotebookLM Podcast Kit Files (`data/exports/notebooklm/`):** 3 files per topic (`*-notebooklm-source.md`, `*-clean-writeup.md`, `*-podcast-prompt.txt`) + `INDEX.md`.
-- **Interactive Signal Desk Studio:** [`site/index.html`](site/index.html) (editorial reader + ⌘K search + 16-entry filterable ledger + **LLM Serving Roofline & Prefill-Decode Disaggregation Live Toy**) and [`site/learn.html`](site/learn.html) (Active Learning Transfer-Puzzle Practice Deck + SVG Mastery Ring).
+- **Interactive Signal Desk Studio:** [`site/index.html`](site/index.html) (editorial reader + interactive **SOTA Map** of 8 topics / 32 subtopics + ⌘K search + 16-entry filterable ledger + **LLM Serving Roofline & Prefill-Decode Disaggregation Live Toy**) and [`site/learn.html`](site/learn.html) (Active Learning Transfer-Puzzle Practice Deck + SVG Mastery Ring).
 
 ---
 
