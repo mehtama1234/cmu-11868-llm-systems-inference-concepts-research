@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-09T16:22:30+00:00",
+  "generated_at": "2026-12-13T06:43:27+00:00",
   "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
   "source_type": "course",
   "drive_subfolder": "cmu-11868-llm-systems-inference-concepts-research",
   "files_scanned": 50,
-  "new_files": 15,
+  "new_files": 0,
   "changed_files": 0,
-  "unchanged_files": 35,
+  "unchanged_files": 50,
   "existing_mml_packets": 8,
   "cluster_count": 3,
   "wave_size": 4,
@@ -14,42 +14,17 @@
     {
       "wave": 1,
       "clusters": [
-        "research-deep-surveys",
         "raw-material",
+        "research-deep-surveys",
         "analysis"
       ]
     }
   ],
   "clusters": [
     {
-      "cluster": "research-deep-surveys",
-      "file_count": 8,
-      "new_or_changed": 8,
-      "total_kb": 61.2,
-      "has_mml_packet": false,
-      "needs_action": true,
-      "sample_files": [
-        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
-        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
-        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
-        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
-        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md"
-      ],
-      "all_files": [
-        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
-        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
-        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
-        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
-        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md",
-        "research/deep-surveys/06-speculative-decoding-and-draft-verification.md",
-        "research/deep-surveys/07-moe-routing-and-tensor-expert-parallelism.md",
-        "research/deep-surveys/08-nvidia-dynamo-and-slo-goodput-economics.md"
-      ]
-    },
-    {
       "cluster": "raw-material",
       "file_count": 41,
-      "new_or_changed": 6,
+      "new_or_changed": 0,
       "total_kb": 1059.0,
       "has_mml_packet": false,
       "needs_action": true,
@@ -105,9 +80,34 @@
       ]
     },
     {
+      "cluster": "research-deep-surveys",
+      "file_count": 8,
+      "new_or_changed": 0,
+      "total_kb": 61.2,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
+        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
+        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
+        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
+        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md"
+      ],
+      "all_files": [
+        "research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md",
+        "research/deep-surveys/02-kv-cache-and-pagedattention-vllm.md",
+        "research/deep-surveys/03-continuous-batching-and-radixattention.md",
+        "research/deep-surveys/04-prefill-decode-disaggregation-distserve.md",
+        "research/deep-surveys/05-distributed-kv-pools-mooncake-lmcache.md",
+        "research/deep-surveys/06-speculative-decoding-and-draft-verification.md",
+        "research/deep-surveys/07-moe-routing-and-tensor-expert-parallelism.md",
+        "research/deep-surveys/08-nvidia-dynamo-and-slo-goodput-economics.md"
+      ]
+    },
+    {
       "cluster": "analysis",
       "file_count": 1,
-      "new_or_changed": 1,
+      "new_or_changed": 0,
       "total_kb": 18.8,
       "has_mml_packet": false,
       "needs_action": true,

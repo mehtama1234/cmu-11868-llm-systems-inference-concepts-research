@@ -1,6 +1,6 @@
 # cmu-11868-llm-systems-inference-concepts-research — NotebookLM Source & First-Principles Companion Index
 
-Generated: `2026-12-09` | Drive subfolder: `Signal-Desk-NotebookLM/cmu-11868-llm-systems-inference-concepts-research/`
+Generated: `2026-12-13` | Drive subfolder: `Signal-Desk-NotebookLM/cmu-11868-llm-systems-inference-concepts-research/`
 
 | Slug | Fundamental Limit | NotebookLM Source | Custom Host Prompt | Clean 3-Min Writeup |
 | --- | --- | --- | --- | --- |
