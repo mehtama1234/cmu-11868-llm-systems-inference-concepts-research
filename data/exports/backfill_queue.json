@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-13T06:43:27+00:00",
+  "generated_at": "2026-12-15T04:14:05+00:00",
   "domain_id": "cmu-11868-llm-systems-inference-concepts-research",
   "source_type": "course",
   "drive_subfolder": "cmu-11868-llm-systems-inference-concepts-research",
-  "files_scanned": 50,
-  "new_files": 0,
+  "files_scanned": 51,
+  "new_files": 1,
   "changed_files": 0,
   "unchanged_files": 50,
   "existing_mml_packets": 8,
@@ -14,13 +14,29 @@
     {
       "wave": 1,
       "clusters": [
+        "analysis",
         "raw-material",
-        "research-deep-surveys",
-        "analysis"
+        "research-deep-surveys"
       ]
     }
   ],
   "clusters": [
+    {
+      "cluster": "analysis",
+      "file_count": 2,
+      "new_or_changed": 1,
+      "total_kb": 70.3,
+      "has_mml_packet": false,
+      "needs_action": true,
+      "sample_files": [
+        "analysis/survey/sota-taxonomy-problems-and-solutions.md",
+        "analysis/survey/themes-and-3-lens-survey.md"
+      ],
+      "all_files": [
+        "analysis/survey/sota-taxonomy-problems-and-solutions.md",
+        "analysis/survey/themes-and-3-lens-survey.md"
+      ]
+    },
     {
       "cluster": "raw-material",
       "file_count": 41,
@@ -102,20 +118,6 @@
         "research/deep-surveys/06-speculative-decoding-and-draft-verification.md",
         "research/deep-surveys/07-moe-routing-and-tensor-expert-parallelism.md",
         "research/deep-surveys/08-nvidia-dynamo-and-slo-goodput-economics.md"
-      ]
-    },
-    {
-      "cluster": "analysis",
-      "file_count": 1,
-      "new_or_changed": 0,
-      "total_kb": 18.8,
-      "has_mml_packet": false,
-      "needs_action": true,
-      "sample_files": [
-        "analysis/survey/themes-and-3-lens-survey.md"
-      ],
-      "all_files": [
-        "analysis/survey/themes-and-3-lens-survey.md"
       ]
     }
   ]

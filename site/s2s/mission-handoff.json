@@ -1,0 +1,18 @@
+{
+  "handoff": {
+    "schema_version": "mission-spec-handoff.v1",
+    "mission_id": "mission-cmu-11868-llm-systems-inference-concepts-research-s2s",
+    "source_repo": "cmu-11868-llm-systems-inference-concepts-research",
+    "source_path": "papers/findings-ledger.json",
+    "source_sha256": "9e7640ce3bd50c53526abd260e9949b843e255fc89b2a193ed90c39b772565f6",
+    "target_product": "citedesk",
+    "fundamental_limit": "waiting_or_movement",
+    "objective": "Four interlocking products built on one shared evidence-pinned kernel for cmu-11868-llm-systems-inference-concepts-research.",
+    "max_budget_usd": 25.0,
+    "max_latency_ms": 5000,
+    "payload_sha256": "6b4ec8fbf9c5b7bc8c9c60b6f48b4e22a9394335a9fa1f19417eb9c7812eda07"
+  },
+  "handoff_b64": "eyJmdW5kYW1lbnRhbF9saW1pdCI6IndhaXRpbmdfb3JfbW92ZW1lbnQiLCJtYXhfYnVkZ2V0X3VzZCI6MjUuMCwibWF4X2xhdGVuY3lfbXMiOjUwMDAsIm1pc3Npb25faWQiOiJtaXNzaW9uLWNtdS0xMTg2OC1sbG0tc3lzdGVtcy1pbmZlcmVuY2UtY29uY2VwdHMtcmVzZWFyY2gtczJzIiwib2JqZWN0aXZlIjoiRm91ciBpbnRlcmxvY2tpbmcgcHJvZHVjdHMgYnVpbHQgb24gb25lIHNoYXJlZCBldmlkZW5jZS1waW5uZWQga2VybmVsIGZvciBjbXUtMTE4NjgtbGxtLXN5c3RlbXMtaW5mZXJlbmNlLWNvbmNlcHRzLXJlc2VhcmNoLiIsInBheWxvYWRfc2hhMjU2IjoiNmI0ZWM4ZmJmOWM1YjdiYzhjOWM2MGI2ZjQ4YjRlMjJhOTM5NDMzNWE5ZmExZjE5NDE3ZWI5Yzc4MTJlZGEwNyIsInNjaGVtYV92ZXJzaW9uIjoibWlzc2lvbi1zcGVjLWhhbmRvZmYudjEiLCJzb3VyY2VfcGF0aCI6InBhcGVycy9maW5kaW5ncy1sZWRnZXIuanNvbiIsInNvdXJjZV9yZXBvIjoiY211LTExODY4LWxsbS1zeXN0ZW1zLWluZmVyZW5jZS1jb25jZXB0cy1yZXNlYXJjaCIsInNvdXJjZV9zaGEyNTYiOiI5ZTc2NDBjZTNiZDUwYzUzNTI2YWJkMjYwZTk5NDliODQzZTI1NWZjODliMmExOTNlZDkwYzM5Yjc3MjU2NWY2IiwidGFyZ2V0X3Byb2R1Y3QiOiJjaXRlZGVzayJ9",
+  "review_status": "draft_awaiting_meaning_review",
+  "claims_allowed": false
+}

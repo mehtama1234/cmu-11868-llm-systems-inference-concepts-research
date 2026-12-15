@@ -1,6 +1,6 @@
 # cmu-11868-llm-systems-inference-concepts-research — Collection: research-deep-surveys
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-13`) | Files: 8
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 8
 
 ## Source: `research/deep-surveys/01-gpu-memory-roofline-and-flashattention.md`
 
