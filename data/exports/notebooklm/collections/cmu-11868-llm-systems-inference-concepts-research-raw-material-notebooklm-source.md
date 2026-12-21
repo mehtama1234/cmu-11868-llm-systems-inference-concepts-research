@@ -1,6 +1,6 @@
 # cmu-11868-llm-systems-inference-concepts-research — Collection: raw-material
 
-> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-15`) | Files: 41
+> Auto-compiled by Signal-Desk Backfill Engine (`2026-12-21`) | Files: 41
 
 ## Source: `raw-material/auto-ingested/146.txt`
 
