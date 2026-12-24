@@ -1,7 +1,7 @@
 {
   "handoff": {
     "schema_version": "mission-spec-handoff.v1",
-    "mission_id": "mission-cmu-11868-llm-systems-inference-concepts-research-s2s",
+    "mission_id": "mission-cmu-11868-llm-systems-inference-concepts-research-guide",
     "source_repo": "cmu-11868-llm-systems-inference-concepts-research",
     "source_path": "papers/findings-ledger.json",
     "source_sha256": "9e7640ce3bd50c53526abd260e9949b843e255fc89b2a193ed90c39b772565f6",
